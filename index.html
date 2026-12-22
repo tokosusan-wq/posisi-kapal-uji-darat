@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2430">
+  <meta name="description" content="Posisi Kapal — Versi Uji Darat: rute, interval titik, notifikasi, dan perekam uji otomatis.">
+  <title>Posisi Kapal — Versi Uji Darat</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <div id="map" aria-label="Peta rute"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" role="img" aria-label="Ikon kapal">
+            <path d="M16 3l5 13h-3.2l-1.8-4.8L14.2 16H11L16 3z" fill="#7fe3d4"/>
+            <path d="M6 18h20l-3.2 6.2a3 3 0 0 1-2.7 1.6H11.9a3 3 0 0 1-2.7-1.6L6 18z" fill="#ffffff"/>
+            <path d="M9.5 27.5c1.5 1.2 3.1 1.2 4.5 0 1.4 1.2 3 1.2 4.5 0 1.2 1 2.4 1.2 3.5.4" fill="none" stroke="#7fe3d4" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <div class="brand-name">Posisi Kapal</div>
+          <div class="brand-sub">Versi Uji Darat · 1.0</div>
+        </div>
+      </div>
+      <div class="status-row">
+        <span id="gpsPill" class="pill">GPS belum aktif</span>
+        <span id="netPill" class="pill">Online</span>
+      </div>
+    </header>
+
+    <div id="mapHint" class="map-hint hidden" role="status">Ketuk peta untuk memilih titik</div>
+    <div class="osm-credit">Peta: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+
+    <div class="map-controls" aria-label="Kontrol peta">
+      <button id="btnLocate" class="map-btn" type="button" title="Tampilkan lokasi saya" aria-label="Tampilkan lokasi saya">◎</button>
+      <button id="btnZoomIn" class="map-btn" type="button" title="Perbesar" aria-label="Perbesar">+</button>
+      <button id="btnZoomOut" class="map-btn" type="button" title="Perkecil" aria-label="Perkecil">−</button>
+      <button id="btnFit" class="map-btn" type="button" title="Tampilkan rute" aria-label="Tampilkan rute">⤢</button>
+    </div>
+
+    <section id="sheet" class="sheet" aria-label="Panel pengaturan dan hasil">
+      <button id="sheetHandle" class="sheet-handle" type="button" aria-label="Buka atau lipat panel"><span></span></button>
+      <div class="sheet-head">
+        <div>
+          <div class="eyebrow" id="sheetEyebrow">PENGATURAN</div>
+          <h1 id="sheetTitle">Rencana uji darat</h1>
+        </div>
+        <button id="btnSheetToggle" class="icon-btn" type="button" aria-label="Lipat panel">▾</button>
+      </div>
+
+      <div id="sheetBody" class="sheet-body">
+        <div id="setupPane" class="pane">
+          <div id="insecureNotice" class="notice warn hidden">
+            Halaman ini tidak berada di HTTPS/localhost. Fitur GPS di HP biasanya diblokir; buka lewat hosting HTTPS.
+          </div>
+
+          <section class="block">
+            <div class="block-title"><span>1</span> Titik awal</div>
+            <div class="coord-grid">
+              <label for="startLat">Lintang
+                <input id="startLat" type="text" inputmode="decimal" autocomplete="off" placeholder="-4.xxxxxx">
+              </label>
+              <label for="startLon">Bujur
+                <input id="startLon" type="text" inputmode="decimal" autocomplete="off" placeholder="136.xxxxxx">
+              </label>
+            </div>
+            <div class="row wrap gap">
+              <button id="btnUseGps" class="btn btn-primary" type="button">Pakai lokasi GPS</button>
+              <button class="btn btn-ghost" type="button" data-pick="start">Pilih di peta</button>
+            </div>
+            <p class="hint" id="startHint">“Pakai lokasi GPS” mengambil posisi sekali lalu mengunci koordinat. Anda juga bisa mengetik koordinat desimal.</p>
+          </section>
+
+          <section class="block">
+            <div class="block-title"><span>2</span> Titik akhir</div>
+            <div class="coord-grid">
+              <label for="endLat">Lintang
+                <input id="endLat" type="text" inputmode="decimal" autocomplete="off" placeholder="-4.xxxxxx">
+              </label>
+              <label for="endLon">Bujur
+                <input id="endLon" type="text" inputmode="decimal" autocomplete="off" placeholder="136.xxxxxx">
+              </label>
+            </div>
+            <div class="row wrap gap">
+              <button class="btn btn-primary" type="button" data-pick="end">Pilih titik akhir di peta</button>
+            </div>
+            <p class="hint">Ketuk peta untuk menaruh pin tujuan. Pin dapat digeser untuk koreksi.</p>
+          </section>
+
+          <section class="block">
+            <div class="block-title">Pratinjau rute</div>
+            <div id="previewCard" class="preview-card">
+              <div class="preview-empty" id="previewEmpty">Tentukan titik awal dan akhir untuk melihat rute.</div>
+              <div id="previewContent" class="hidden">
+                <div class="preview-main"><strong id="previewDistance">—</strong><span id="previewPoints"></span></div>
+                <div id="previewMeta" class="hint"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="block-title"><span>3</span> Pengaturan uji</div>
+
+            <div class="field-label">Interval titik aktif (hanya ini yang berbunyi)</div>
+            <div class="preset-row" id="intervalPresets" role="group" aria-label="Preset interval">
+              <button type="button" data-interval-m="200">200 m</button>
+              <button type="button" data-interval-m="500">500 m</button>
+              <button type="button" data-interval-m="1000">1 km</button>
+              <button type="button" data-interval-m="2000">2 km</button>
+            </div>
+            <div class="inline-grid two">
+              <label>Nilai interval
+                <input id="intervalValue" type="number" inputmode="decimal" step="any" min="0" value="1">
+              </label>
+              <label>Satuan
+                <select id="intervalUnit">
+                  <option value="km" selected>km</option>
+                  <option value="m">meter</option>
+                  <option value="nmi">nmi (mil laut)</option>
+                </select>
+              </label>
+            </div>
+            <div id="intervalHint" class="hint"></div>
+
+            <div class="inline-grid three">
+              <label>Jarak peringatan
+                <select id="warningFraction">
+                  <option value="0.2" selected>20% interval</option>
+                  <option value="0.5">50% interval</option>
+                </select>
+              </label>
+              <label>Jeda ulang (uji)
+                <select id="repeatGap">
+                  <option value="1000">1 detik</option>
+                  <option value="2000" selected>2 detik</option>
+                  <option value="5000">5 detik</option>
+                </select>
+              </label>
+              <label>Maks. Uji
+                <select id="maxLegs">
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4" selected>4</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field-label" for="sessionMode">Mode sesi</label>
+            <select id="sessionMode">
+              <option value="campuran" selected>Campuran — Uji 1 otomatis; Uji 2+ mulai manual, simpan otomatis</option>
+              <option value="manual">Manual — mulai &amp; simpan tiap Uji dengan tombol</option>
+            </select>
+
+            <details class="advanced">
+              <summary>Analisis interval tambahan dari log (tidak dibunyikan)</summary>
+              <div id="analysisIntervals" class="check-row">
+                <label><input type="checkbox" value="200"> 200 m</label>
+                <label><input type="checkbox" value="500"> 500 m</label>
+                <label><input type="checkbox" value="1000"> 1 km</label>
+              </div>
+              <p class="hint">Bunyi hanya untuk interval aktif di atas. Interval tambahan dihitung setelah perjalanan dari rekaman GPS mentah dan diberi label analisis.</p>
+            </details>
+
+            <div id="settingsSummary" class="settings-summary"></div>
+          </section>
+
+          <div id="setupError" class="notice error hidden" role="alert"></div>
+
+          <div class="row wrap gap">
+            <button id="btnTestSound" class="btn btn-ghost" type="button">Tes bunyi &amp; getar</button>
+            <button id="btnStart" class="btn btn-start" type="button">Mulai Sesi Uji</button>
+          </div>
+          <p class="hint">Layar harus tetap menyala dan aplikasi di depan selama uji. Pengingat berbunyi 3× tanpa tombol konfirmasi. Volume media harus naik dan mode senyap mati.</p>
+
+          <section class="block history-block">
+            <div class="block-title">Riwayat sesi</div>
+            <div id="historyList" class="history-list"></div>
+          </section>
+        </div>
+
+        <div id="runPane" class="pane hidden">
+          <div class="run-banner">
+            <span class="badge">MODE UJI DARAT</span>
+            <span id="runSourceBadge" class="badge sim hidden">SIMULASI</span>
+            <strong id="runLegTitle">Uji 1/4 · A → B</strong>
+          </div>
+
+          <div class="hud">
+            <div class="hud-cell hud-next">
+              <span class="hud-label">Target berikutnya</span>
+              <strong id="hudTarget">—</strong>
+              <span id="hudRemaining" class="hud-big">—</span>
+            </div>
+            <div class="hud-cell"><span class="hud-label">Kecepatan</span><strong id="hudSpeed">—</strong></div>
+            <div class="hud-cell"><span class="hud-label">Akurasi GPS</span><strong id="hudAccuracy">—</strong></div>
+            <div class="hud-cell"><span class="hud-label">Progres</span><strong id="hudProgress">—</strong></div>
+          </div>
+          <div class="progress-track" aria-hidden="true"><div id="progressBar" class="progress-fill"></div></div>
+
+          <div id="offRouteBanner" class="notice warn hidden"></div>
+          <div id="gpsLostBanner" class="notice warn hidden"></div>
+          <div id="manualArrivalBanner" class="notice info hidden"></div>
+
+          <div class="row wrap gap run-actions">
+            <button id="btnSaveLeg" class="btn btn-primary" type="button">Simpan Uji Sekarang</button>
+            <button id="btnEndSession" class="btn btn-ghost" type="button">Akhiri Sesi</button>
+          </div>
+          <p class="hint" id="runHint">Perekam berjalan otomatis. Jangan menutup atau mematikan layar.</p>
+
+          <div id="armedPanel" class="armed-panel hidden">
+            <div class="armed-title" id="armedTitle">Uji 1 tersimpan</div>
+            <div class="armed-desc" id="armedDesc">Uji 2 siap: B → A</div>
+            <button id="btnStartNextLeg" class="btn btn-start" type="button">Mulai Uji 2</button>
+            <div class="hint">Aplikasi menunggu tombol ini. Uji berikutnya tidak akan mulai sendiri saat kendaraan berbalik.</div>
+          </div>
+
+          <div id="completePanel" class="armed-panel hidden">
+            <div class="armed-title">Sesi selesai</div>
+            <div class="armed-desc" id="completeDesc">Semua Uji telah disimpan.</div>
+            <button id="btnShowSummary" class="btn btn-primary" type="button">Lihat ringkasan &amp; ekspor</button>
+          </div>
+        </div>
+
+        <div id="summaryPane" class="pane hidden">
+          <div class="row between center">
+            <div>
+              <div class="eyebrow">HASIL UJI</div>
+              <h2 id="summaryTitle">Ringkasan sesi</h2>
+            </div>
+            <button id="btnNewSessionFromSummary" class="btn btn-ghost small" type="button">Sesi baru</button>
+          </div>
+          <div id="summaryContent"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

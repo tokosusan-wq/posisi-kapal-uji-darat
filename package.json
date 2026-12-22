@@ -1,0 +1,11 @@
+{
+  "name": "posisi-kapal-uji-darat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Posisi Kapal — Versi Uji Darat (Tahap 1): uji rute, interval titik, pengingat, dan perekam GPS.",
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs",
+    "serve": "python -m http.server 8080"
+  }
+}
