@@ -4,9 +4,12 @@
 - **Lokasi proyek**: `C:\Users\useer\posisi-kapal`
 - **Versi aplikasi**: `1.0.0`
 - **Skema data**: `posisi-kapal/uji-darat/1`
-- **Status**: Tahap 1 selesai diimplementasikan dan diuji lokal (unit + smoke test browser).
-  **Belum diuji dengan GPS nyata di HP/perjalanan darat.** Dokumen ini menjadi baseline pembanding
-  hasil uji darat dan tidak boleh diubah retroaktif; tambahkan addendum bila ada perubahan.
+- **Status**: Tahap 1 selesai diimplementasikan dan diuji lokal (11 unit test + smoke test browser);
+  APK Android uji darat tersedia. **Belum diuji dengan GPS nyata di HP/perjalanan darat.** Dokumen
+  ini menjadi baseline pembanding hasil uji darat dan tidak boleh diubah retroaktif; tambahkan
+  addendum bila ada perubahan.
+- **APK Android**: `https://github.com/tokosusan-wq/posisi-kapal-uji-darat/releases/tag/android-tahap1`
+  (unduh `posisi-kapal-uji-darat-tahap1.apk`; Android 8+; ditandatangani kunci debug untuk uji).
 - **Bahasa UI**: Indonesia. **UTF-8**.
 
 > Berkas asli di `C:\Users\useer\Downloads` tidak disentuh. Tidak ada kode/aset All-In-One
@@ -25,8 +28,13 @@ node --test tests\engine.test.mjs             # atau: npm test
 
 Hasil unit test terakhir: **11 lulus, 0 gagal**.
 
-Aplikasi adalah situs statis murni (HTML + CSS + ES module). Tidak ada langkah build.
-Leaflet 1.9.4 dan tile OpenStreetMap dimuat online dari CDN; atribusi OSM tampil di peta.
+APK Android: unduh dari halaman rilis di atas, izinkan instal dari sumber tidak dikenal, buka, lalu
+izinkan lokasi **Saat digunakan** dan aktifkan **Lokasi presisi**. APK menahan layar tetap menyala.
+Ekspor JSON/CSV/GPX dari APK tersimpan di `Unduhan/PosisiKapal`.
+
+Aplikasi adalah situs statis murni (HTML + CSS + ES module). Tidak ada langkah build untuk versi web.
+Leaflet 1.9.4 dan tile OpenStreetMap dimuat online dari CDN; atribusi OSM tampil di peta. APK hanya
+membungkus aset web yang sama; peta tetap memerlukan internet.
 
 ---
 
@@ -40,7 +48,7 @@ Leaflet 1.9.4 dan tile OpenStreetMap dimuat online dari CDN; atribusi OSM tampil
 | Interval aktif | 200 m–15 km | Satuan m / km / nmi; preset 200 m, 500 m, 1 km, 2 km; default 1 km |
 | Tampilan | Jarak km + nmi; kecepatan km/jam + knot | Pembulatan format Indonesia |
 | Aturan ekor | Titik reguler dilewati bila sisa ke tujuan < interval/2 | Tujuan selalu menjadi target terakhir |
-| Label target | `T1`, `T2`, … | `Tujuan` untuk titik akhir; rute balik menghitung ulang dari titik awal baru |
+| Label target | `Awal` + `T1`, `T2`, … + `Tujuan` | Titik awal berlabel `Awal`; checkpoint mulai `T1`; `Tujuan` untuk titik akhir; rute balik menghitung ulang dari titik awal baru |
 | Peringatan | Hanya interval aktif | 20% (default) atau 50% dari interval sebelum target |
 | Pola bunyi | 3× berjeda | 1 / 2 / 5 detik, default 2 detik; tanpa tombol konfirmasi |
 | Gerbang diam | Tidak memulai episode baru saat diam | Median kecepatan jendela; ambang 2 km/jam; hanya saat bergerak maju |
@@ -48,7 +56,7 @@ Leaflet 1.9.4 dan tile OpenStreetMap dimuat online dari CDN; atribusi OSM tampil
 | Filter akurasi | Tolak `accuracy > 200 m` | Alasan `akurasi`; tetap dicatat mentah |
 | Filter lompatan | Tolak lompatan tidak wajar | Kecepatan tersirat > 180 km/jam, jarak minimum 25 m, atau lompatan setelah gap panjang; alasan `lompatan` |
 | Anchor ulang | Setelah 2 posisi baru konsisten | Posisi kedua diterima dengan `reanchor: true` |
-| Keluar rute | Jarak menyamping > 200 m | Progres ditahan; pengingat baru ditunda; event masuk/keluar |
+| Keluar rute | Jarak menyamping > 200 m | Progres ditahan pada posisi terakhir di rute; pengingat baru ditunda; event masuk/keluar |
 | Tiba | 2 posisi valid berturut-turut ≤ 50 m dari tujuan | Target `Tujuan` ditandai tercapai saat tiba (`reachedOnArrival: true`) |
 | Mode Campuran | Default | Uji 1 A→B mulai otomatis; Uji 2+ B→A menunggu tombol **Mulai Uji N**; simpan otomatis saat tiba |
 | Mode Manual | Alternatif | Sesi mulai dalam keadaan siap; mulai & simpan lewat tombol; banner tiba manual |
@@ -61,13 +69,13 @@ Leaflet 1.9.4 dan tile OpenStreetMap dimuat online dari CDN; atribusi OSM tampil
 | Kejadian dicatat | Peringatan, tiba, keluar rute, visibilitas, audio, online/offline, siklus Uji, galat | Lihat daftar di §5 |
 | Ekspor | JSON lengkap, CSV GPS, CSV kejadian, GPX | CSV memakai `;` + koma desimal + BOM agar nyaman di Excel Indonesia |
 | Pemulihan | Sesi aktif ditemukan saat halaman dibuka lagi | Ditandai `terputus`, Uji berjalan menjadi `sebagian`, ringkasan terbuka otomatis |
-| Batas browser | Layar menyala, aplikasi di depan, volume media naik, mode senyap mati | Wake Lock dicoba; kegagalan dicatat + peringatan di `runHint` |
-| Di luar Tahap 1 | PWA/offline, peta offline, APK, Starlink, aturan produksi 15 km/3 km/5 menit, start otomatis Uji berikutnya | Tidak diimplementasikan |
+| Batas aplikasi | Layar menyala, aplikasi di depan, volume media naik, mode senyap mati | Browser: Wake Lock dicoba; APK: layar ditahan native; kegagalan browser dicatat + peringatan `runHint` |
+| Di luar Tahap 1 | PWA/offline, peta offline, Starlink, aturan produksi 15 km/3 km/5 menit, start otomatis Uji berikutnya | Tidak diimplementasikan; APK hanya pembungkus WebView, bukan peta offline |
 
 ### Deferred ke tahap berikutnya
 - Aturan produksi: spasi 15 km, peringatan 3 km, ulang 3× tiap 5 menit.
 - Start otomatis penuh untuk Uji berikutnya (full-auto next-leg start).
-- Dukungan offline/PWA, APK, Starlink, rute polyline dari berkas eksternal.
+- Dukungan offline/PWA, peta offline, Starlink, rute polyline dari berkas eksternal.
 
 ---
 
@@ -85,11 +93,13 @@ Leaflet 1.9.4 dan tile OpenStreetMap dimuat online dari CDN; atribusi OSM tampil
 | `js/audio.js` | `AudioAlarm`: Web Audio oscillator tanpa file eksternal, getar, unlock/resume/test |
 | `js/storage.js` | Kunci localStorage, buat/muat/simpan sesi, append fix/event, daftar/hapus sesi, ukuran penyimpanan |
 | `js/summary.js` | `buildSessionReport`: ringkasan sesi, per-Uji, interval analisis log, total |
-| `js/export.js` | `buildExportPayload`, ekspor JSON, CSV posisi, CSV kejadian, GPX, unduh blob |
+| `js/export.js` | `buildExportPayload`, ekspor JSON, CSV posisi, CSV kejadian, GPX, unduh blob; di APK memakai jembatan simpan ke Unduhan |
 | `js/ui-report.js` | `renderHistoryList`, `renderSummaryReport`: tag status, tombol ekspor, kartu Uji, tabel target |
-| `js/app.js` | Pengendali: inisialisasi peta, setup/pick/GPS, mulai sesi, siklus Uji, pemrosesan fix, HUD, audio/wake lock/jaringan/visibilitas, riwayat, ringkasan, pemulihan |
-| `tests/engine.test.mjs` | 11 uji unit untuk geo, rute, filter, engine |
+| `js/app.js` | Pengendali: inisialisasi peta, setup/pick/GPS, mulai sesi, siklus Uji, pemrosesan fix, HUD, audio/wake lock/jaringan/visibilitas, riwayat, ringkasan, pemulihan; deteksi shell Android |
+| `tests/engine.test.mjs` | 11 uji unit untuk geo, rute, label `Awal`/`T1…`/`Tujuan`, filter, engine |
 | `package.json` | `"type": "module"`, skrip `test` dan `serve` |
+| `android/` | Proyek APK WebView: aset web dari dalam APK, izin lokasi, layar menyala native, jembatan simpan ekspor |
+| `.github/workflows/android-apk.yml` | Build APK debug di GitHub Actions, terbitkan ke GitHub Releases |
 
 Aliran data utama:
 
@@ -200,7 +210,7 @@ adanya; tidak ada klaim uji jalan nyata.
 |---|---|---|---|
 | 0 | Inventarisasi kebutuhan & batasan Tahap 1 | — | Menetapkan ruang lingkup, aturan yang ditunda, larangan menyalin aset aplikasi lain, dan kebutuhan log forensik |
 | 1 | Utilitas geografi & format | `js/geo.js` | Jarak great-circle meter; konversi 1 nmi = 1852 m; 1 knot = 1,852 km/jam; format desimal Indonesia; validasi lat/lon |
-| 2 | Rute, waypoint, aturan ekor | `js/route.js` | Rute polyline-capable; proyeksi titik; waypoint `T1…`, `Tujuan`; aturan ekor `< interval/2`; rute terbalik menghitung ulang target; fixture `Y.rte` 4 titik = 224,04 km / 120,97 nmi, 16 penanda |
+| 2 | Rute, waypoint, aturan ekor | `js/route.js` | Rute polyline-capable; proyeksi titik; waypoint `Awal`, `T1…`, `Tujuan`; aturan ekor `< interval/2`; rute terbalik menghitung ulang target; fixture `Y.rte` 4 titik = 224,04 km / 120,97 nmi, 16 penanda |
 | 3 | Penyaring GPS | `js/fix-filter.js` | Tolak akurasi >200 m, lompatan (kecepatan tersirat >180 km/jam, min 25 m, atau gap panjang), waktu/koordinat tidak valid; konfirmasi anchor ulang 2 posisi; median kecepatan untuk gerbang diam |
 | 4 | Mesin navigasi satu Uji | `js/engine.js` | Progres, keluar/masuk rute 200 m, mulai/batal pengingat, target terlewati, tiba 2× dalam 50 m, gerbang diam 2 km/jam |
 | 5 | Pengingat & audio | `js/reminders.js`, `js/audio.js` | Episode 3 beep berjeda 1/2/5 dtk, default 2 dtk; tanpa tombol konfirmasi; Web Audio oscillator tanpa file eksternal; getar bila tersedia |
@@ -217,6 +227,8 @@ adanya; tidak ada klaim uji jalan nyata.
 | 16 | Uji jalur pemulihan & lingkungan | `js/app.js` | Reload saat sesi aktif → status `terputus`, Uji `sebagian`, event `sesi_terputus`, pointer aktif dibersihkan, ringkasan terbuka dengan peringatan; event offline/online dan visibilitas/audio kembali foreground tercatat |
 | 17 | Pengerasan UX terakhir | `js/app.js` | Hint `runHint` menampilkan peringatan bila Wake Lock gagal/tidak didukung; toast penghapusan sesi dari ringkasan kini tampil benar setelah reset ke setup |
 | 18 | Dokumentasi & handover | `README.md`, `HANDOVER.md`, `FORENSIK.md` | Baseline forensik untuk dibandingkan dengan hasil uji darat |
+| 19 | QA label target & keluar rute | `js/route.js`, `js/engine.js`, `tests/engine.test.mjs` | Ditemukan label titik awal `T1` membuat target pertama tampil `T2`. Start kini `Awal`, checkpoint `T1…`, endpoint `Tujuan`, `targetNumber` dihitung terpisah. Progres saat keluar rute juga benar-benar ditahan (sebelumnya mengikuti proyeksi). Unit test diperbarui dengan asersi label dan progres tertahan |
+| 20 | APK Android uji darat | `android/`, `.github/workflows/android-apk.yml`, `js/export.js`, `js/app.js` | Pembungkus WebView memuat aset dari dalam APK, meminta izin lokasi presisi, menahan layar dengan `FLAG_KEEP_SCREEN_ON`, dan menyimpan ekspor ke `Unduhan/PosisiKapal` lewat jembatan `saveTextFile`. Build di GitHub Actions dan diterbitkan sebagai rilis `android-tahap1` |
 
 ### Perubahan/keputusan yang memengaruhi perbandingan hasil
 1. **Kecepatan**: `speedKmh` pada fix = kecepatan navigasi dari median filter, bukan kecepatan mentah
@@ -240,16 +252,16 @@ adanya; tidak ada klaim uji jalan nyata.
 
 ### 6.1 Unit test (`node --test tests\engine.test.mjs`) — 11 lulus
 1. Konversi jarak & kecepatan konsisten.
-2. `Y.rte`: 224,04 km / 120,97 nmi, 16 penanda.
-3. Aturan ekor rute 4,06 km / interval 500 m tidak membuat titik 4,0 km.
+2. `Y.rte`: 224,04 km / 120,97 nmi, 16 penanda berlabel `Awal`, `T1`–`T14`, `Tujuan`.
+3. Aturan ekor rute 4,06 km / interval 500 m tidak membuat titik 4,0 km; label `Awal`, `T1`–`T7`, `Tujuan`.
 4. Proyeksi titik ke rute dan jarak menyamping.
 5. Rute terbalik menghitung titik dari awal baru.
 6. `FixFilter` menolak akurasi >200 m dan lompatan mustahil.
 7. `FixFilter` anchor ulang setelah dua posisi baru konsisten.
-8. Engine: pengingat, titik terlewati, dan tiba.
+8. Engine: pengingat, titik terlewati, dan tiba; label peringatan `T1…Tujuan`, bukan `Awal`.
 9. Engine: kendaraan diam tidak memulai pengingat baru.
 10. Engine: tiba dalam radius 50 m menandai target `Tujuan` tercapai (`reachedOnArrival:true`, 4/4 target).
-11. Engine: keluar rute menghentikan pengingat baru.
+11. Engine: keluar rute menghentikan pengingat baru, menahan progres, lalu menandai target terlewati saat kembali ke rute.
 
 ### 6.2 Smoke test browser lokal (Chromium/Electron embedded, `http://localhost:8080/`)
 Geolocation dimock di halaman (bukan GPS nyata); tidak ada mode simulasi di dalam aplikasi.
@@ -260,11 +272,11 @@ timestamp sintetis.
 | Skenario | Hasil yang teramati |
 |---|---|
 | Muat halaman awal | Tanpa galat konsol; peta Leaflet + atribusi OSM tampil; pengaturan default 1 km, peringatan 200 m (20%), jeda 2 dtk, maks. 4 Uji, Campuran |
-| Pratinjau rute | "4,08 km (2,20 nmi)", "4 target pengingat · 5 penanda" |
-| Mulai sesi Campuran | Langsung `running` Uji 1/4 A→B, `trigger: otomatis`, HUD target T2, GPS pill "Mencari GPS…" lalu "GPS aktif · ±5 m" |
+| Pratinjau rute | "4,08 km (2,20 nmi)", "4 target pengingat · 5 penanda"; label `Awal` dan `T1…` (sebelum perbaikan F-09, target pertama sempat tampil `T2`) |
+| Mulai sesi Campuran | Langsung `running` Uji 1/4 A→B, `trigger: otomatis`, HUD target `T1`, GPS pill "Mencari GPS…" lalu "GPS aktif · ±5 m" |
 | Logging mentah | Fix pertama menyimpan `raw {latitude, longitude, accuracy, altitude, altitudeAccuracy, heading, speedMps, speedKmh, timestampMs}`; kecepatan nav median ~40 km/jam, kecepatan GPS ~40 km/jam |
 | Penolakan lompatan | Fix lompatan dicatat `accepted:false`, `rejectReason:'lompatan'`; hint menampilkan "terakhir ditolak: lompatan tidak wajar"; total 39 diterima, 1 ditolak |
-| Episode pengingat T2 | `warning-start` pada sisa 180 m (ambang 200 m saat bergerak); 3× `warning-beep` dengan `gapMs:2000`, `repeat` 1–3, `audioOk:true`, `audioState:'running'`; lalu `warning-complete`; target terlewati → `warning-cancel`, `waypoint-passed` |
+| Episode pengingat T1 | `warning-start` pada sisa 180 m (ambang 200 m saat bergerak); 3× `warning-beep` dengan `gapMs:2000`, `repeat` 1–3, `audioOk:true`, `audioState:'running'`; lalu `warning-complete`; target terlewati → `warning-cancel`, `waypoint-passed` |
 | Uji 1 tiba | `arrival` + `waypoint-passed` Tujuan `reachedOnArrival:true`; `uji_disimpan` `storedAs:'selesai'`, `savedTrigger:'otomatis'`; `uji_menunggu` Uji 2 |
 | Uji 2 (Campuran) | Menunggu tombol; 2 fix fase `menunggu` diterima dan dicatat; tombol **Mulai Uji 2** memulai B→A; tiba → auto-save; total 2 Uji selesai |
 | Anchor ulang | Dua fix baru konsisten di titik awal Uji 3: fix pertama `accepted:false, rejectReason:'lompatan'`; fix kedua `accepted:true, reanchor:true`, fase `menunggu` |
@@ -286,19 +298,57 @@ Catatan keterbatasan pengujian:
 - Timestamp fix sintetis tidak sinkron dengan jam dinding, sehingga statistik durasi/ketepatan waktu
   di ringkasan sintetis tidak bermakna (mis. selisih negatif). Ini artefak data uji, bukan rumus aplikasi.
 - Wake Lock gagal di lingkungan headless dan tercatat `wake_lock: gagal`; aplikasi menampilkan
-  peringatan agar pengguna mengatur layar tetap menyala manual.
+  peringatan agar pengguna mengatur layar tetap menyala manual. Di APK, layar ditahan native.
 - Web Audio berstatus `running` dan 3 beep tercatat, tetapi kenyaringan fisik tidak dapat dinilai
   dari lingkungan headless.
 - Belum ada pengujian GPS nyata, layar terkunci, panggilan telepon, atau perubahan orientasi di HP.
 
+### 6.3 QA ulang setelah perbaikan label (23 Des 2026)
+
+Server uji tanpa cache (`localhost:8081`), rute sintetis sama (4083,083 m), interval 500 m,
+peringatan 50% (250 m), jeda 1000 ms, maks. 3 Uji, Campuran, analisis log 1 km.
+
+| Skenario | Hasil |
+|---|---|
+| Pratinjau | `8 target pengingat · 9 penanda`; penanda peta `Awal`, `1`–`7`, `Tujuan`; waypoint `Awal`, `T1`–`T7`, `Tujuan` |
+| Peringatan T1 | `warning-start` pada sisa 240 m (≤250 m), `targetNumber:1`; 3 beep dengan selisih timestamp **1001 ms** dan **998 ms**, `audioOk:true`, `audioState:'running'`; `warning-complete` |
+| Keluar rute | Menyimpang bertahap 10 m/dtk sampai 210 m: banner "Di luar rute: 210 m…", progres **tetap 0,70 km**, tanpa pengingat baru walau sisa ke T2 210 m |
+| Kembali ke rute | Menyamping 200 m: `off-route-exit`, progres lanjut 0,79 km, `warning-start` T2; 3 beep dengan selisih 1007/994 ms |
+| Uji 1 tiba | Auto-save `selesai` `savedTrigger:'otomatis'`; 222 fix diterima, 2 ditolak `lompatan` (artefak lompatan sintetis saat menyimpang), progres 4070 m, offset tiba 13,1 m |
+| Uji 2 B→A | Target dihitung ulang `Awal`, `T1`–`T7`, `Tujuan`; 204 fix diterima, 0 ditolak; auto-save saat tiba |
+| Ringkasan 2 Uji | Kartu Uji 1 dan Uji 2 menampilkan target `T1`–`T7` + `Tujuan`; blok analisis log 1 km untuk kedua Uji; status `dihentikan` setelah 2/3 Uji |
+| Ekspor | JSON/GPX/CSV posisi/CSV kejadian terbentuk; GPX & JSON memuat `Awal`, `T1`, `Tujuan`; CSV posisi memuat `kecepatan_nav_kmh`, `kecepatan_nav_knot`, `kecepatan_gps_kmh`; CSV kejadian memuat `bunyi_dimainkan`, `audio_ok` |
+| Konsol | 0 galat |
+
+Catatan: pada ringkasan sintetis, kolom bunyi bisa tampil `0/3 (+3 lewat)` karena timestamp beep
+memakai jam dinding sedangkan fix memakai timestamp sintetis yang bergeser. Pada data GPS nyata
+keduanya memakai waktu perangkat yang sama.
+
 ---
 
-## 7. Deployment HTTPS untuk uji darat di HP
+## 7. Deployment HTTPS & APK untuk uji darat di HP
+
+### 7.1 APK Android (disarankan untuk uji di HP)
+
+**Rilis APK:** `https://github.com/tokosusan-wq/posisi-kapal-uji-darat/releases/tag/android-tahap1`
+
+- Berkas: `posisi-kapal-uji-darat-tahap1.apk` + `apk-sha256.txt` (Android 8+).
+  SHA-256 APK: `c6d22d2d39d20d34bd067fa5db4b8b643d9264d39baca5b28e5d909aac82bec3` (77.127 byte).
+- APK membungkus aset web yang sama; Leaflet dan tile OSM tetap memerlukan internet.
+- Perbedaan dari browser: layar ditahan menyala secara native, izin lokasi Android diminta saat
+  dibuka, ekspor disimpan ke `Unduhan/PosisiKapal`, tautan luar dibuka di browser.
+- Cara pasang: unduh APK di HP → buka → izinkan **Instal aplikasi tidak dikenal** bila diminta →
+  instal → buka → izinkan lokasi **Saat digunakan** dan aktifkan **Lokasi presisi**.
+- APK ditandatangani dengan kunci debug dan hanya untuk uji darat, bukan distribusi produksi.
+- Build ulang: jalankan workflow **Build Android APK** di GitHub Actions (manual), atau ikuti
+  `android/README.md` untuk build lokal.
+
+### 7.2 Aplikasi web (GitHub Pages)
 
 **Status deployment (23 Des 2026): AKTIF via GitHub Pages**
 - URL aplikasi: **https://tokosusan-wq.github.io/posisi-kapal-uji-darat/**
 - Repositori: `https://github.com/tokosusan-wq/posisi-kapal-uji-darat` (branch `main`, Pages dari root)
-- Verifikasi online: HTTP 200, `window.isSecureContext === true`, Leaflet + 15 tile OSM termuat,
+- Verifikasi online: HTTP 200, `window.isSecureContext === true`, Leaflet + tile OSM termuat,
   `navigator.geolocation` tersedia, atribusi OSM tampil, 0 galat konsol; seluruh aset `js/`/`css/`
   dan dokumen mengembalikan 200.
 
@@ -328,10 +378,12 @@ Setelah terunggah:
 ## 8. Checklist uji darat
 
 Persiapan:
+- [ ] Pilih sarana: **APK Android** dari halaman rilis (disarankan) atau browser HTTPS.
 - [ ] HP terisi daya, layar disetel tetap menyala, volume media maksimal, mode senyap mati.
 - [ ] Browser (disarankan Chrome/Edge Android terbaru) membuka URL HTTPS; izin lokasi diberikan.
+      Di APK, izinkan lokasi **Saat digunakan** dan aktifkan **Lokasi presisi**.
 - [ ] Aplikasi tetap di depan selama seluruh Uji; jangan mengunci layar atau berpindah aplikasi.
-- [ ] Catat merek/tipe HP, versi OS, browser, dan cara HP dipasang.
+- [ ] Catat merek/tipe HP, versi OS, browser/aplikasi, dan cara HP dipasang.
 - [ ] Lakukan **Tes bunyi** dan pastikan terdengar 3×.
 - [ ] Tentukan rute lurus/aman untuk uji, titik A dan B, interval aktif, persentase peringatan,
       jeda ulang, mode, dan jumlah Uji.
@@ -353,7 +405,8 @@ Skenario minimum yang disarankan:
 
 Setelah tiap sesi:
 - [ ] Buka **Ringkasan**, periksa status, jumlah Uji, total posisi, ringkasan per Uji.
-- [ ] Ekspor **JSON lengkap**, **CSV posisi GPS**, **CSV kejadian**, dan **GPX**.
+- [ ] Ekspor **JSON lengkap**, **CSV posisi GPS**, **CSV kejadian**, dan **GPX**
+      (di APK tersimpan di `Unduhan/PosisiKapal`).
 - [ ] Catat pengamatan manual (bunyi terdengar/tidak, jeda terasa, layar padam/tidak, GPS melompat,
       perilaku di tikungan/putar balik) dengan waktu relatif terhadap sesi.
 
@@ -363,8 +416,9 @@ Setelah tiap sesi:
 
 Untuk setiap sesi uji darat, kirim:
 1. Berkas ekspor: `.json` (wajib), `.csv` posisi, `.csv` kejadian, `.gpx` (bila memungkinkan).
-2. Catatan singkat: HP/OS/browser, mode, interval aktif, persen peringatan, jeda, jumlah Uji,
-   kondisi langit/GPS, dan kejadian tak terduga (layar padam, pindah aplikasi, sinyal hilang).
+   Di APK, berkas ada di `Unduhan/PosisiKapal` HP.
+2. Catatan singkat: HP/OS/browser atau versi APK, mode, interval aktif, persen peringatan, jeda,
+   jumlah Uji, kondisi langit/GPS, dan kejadian tak terduga (layar padam, pindah aplikasi, sinyal hilang).
 3. Pengamatan subjektif bunyi: berapa kali terdengar, apakah tepat 3×, perkiraan jeda, apakah ada
    bunyi yang terpotong/tidak terdengar.
 4. Foto tangkapan layar bila ada (opsional).

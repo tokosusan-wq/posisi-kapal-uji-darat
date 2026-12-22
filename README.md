@@ -9,6 +9,20 @@ Antarmuka berbahasa Indonesia, peta penuh Leaflet + OpenStreetMap, tanpa framewo
 
 Sudah aktif dan dapat dibuka dari HP untuk uji darat. Sumber: `https://github.com/tokosusan-wq/posisi-kapal-uji-darat`.
 
+## APK Android (untuk dipasang di HP)
+
+**Unduh:** https://github.com/tokosusan-wq/posisi-kapal-uji-darat/releases/tag/android-tahap1
+
+- Berkas `posisi-kapal-uji-darat-tahap1.apk` (Android 8+) dan `apk-sha256.txt`.
+  SHA-256: `c6d22d2d39d20d34bd067fa5db4b8b643d9264d39baca5b28e5d909aac82bec3` (77.127 byte).
+- APK membungkus aplikasi web yang sama; peta Leaflet + OpenStreetMap tetap butuh internet.
+- Layar ditahan menyala, izin lokasi presisi diminta saat dibuka, dan hasil ekspor disimpan di
+  `Unduhan/PosisiKapal`.
+- Cara pasang: unduh di HP → buka → izinkan **Instal aplikasi tidak dikenal** → instal → buka →
+  izinkan lokasi **Saat digunakan** + **Lokasi presisi**.
+- APK ditandatangani kunci debug, khusus uji darat. Build ulang lewat GitHub Actions
+  (`.github/workflows/android-apk.yml`) atau `android/README.md`.
+
 ## Menjalankan lokal
 
 ```powershell
@@ -33,6 +47,7 @@ Status terakhir: **11 lulus, 0 gagal**.
 
 - Rute lurus dua titik A → B; titik awal dari koordinat manual, tombol **Pakai lokasi GPS** (sekali ambil
   lalu dikunci), atau pilih di peta. Titik akhir dari koordinat atau ketuk peta (pin dapat digeser).
+- Label titik awal `Awal`, target `T1`, `T2`, … dan titik akhir `Tujuan`; rute balik menghitung ulang.
 - Interval titik aktif dapat diisi dalam meter / km / nmi, dibatasi 200 m–15 km, dengan preset
   200 m, 500 m, 1 km, 2 km. Tampilan jarak memakai km + nmi; kecepatan km/jam + knot.
 - Aturan ekor: titik reguler dilewati bila tersisa < setengah interval dari tujuan; titik tujuan selalu ada.
@@ -54,9 +69,10 @@ Status terakhir: **11 lulus, 0 gagal**.
 
 ## Yang sengaja belum ada di Tahap 1
 
-PWA/offline, peta offline, APK, integrasi Starlink, peringatan produksi (15 km / 3 km / tiap 5 menit),
-mode start-otomatis Uji berikutnya, dan simulasi GPS dalam aplikasi. Tidak ada kode atau aset dari
-aplikasi All-In-One OfflineMaps yang disalin.
+PWA/offline, peta offline, integrasi Starlink, peringatan produksi (15 km / 3 km / tiap 5 menit),
+mode start-otomatis Uji berikutnya, dan simulasi GPS dalam aplikasi. APK Android hanya pembungkus
+WebView untuk uji, bukan aplikasi peta offline. Tidak ada kode atau aset dari aplikasi All-In-One
+OfflineMaps yang disalin.
 
 ## Struktur
 
@@ -76,6 +92,8 @@ aplikasi All-In-One OfflineMaps yang disalin.
 | `js/ui-report.js` | Render riwayat dan ringkasan |
 | `js/geo.js` | Jarak, arah, konversi, format angka Indonesia |
 | `tests/engine.test.mjs` | 11 uji unit (`node:test`) |
+| `android/` | Proyek APK WebView (aset dari APK, lokasi, layar menyala, simpan ekspor) |
+| `.github/workflows/android-apk.yml` | Build APK + rilis GitHub Actions |
 
 ## Dokumen
 
