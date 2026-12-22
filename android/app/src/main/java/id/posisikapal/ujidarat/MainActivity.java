@@ -51,9 +51,8 @@ public class MainActivity extends Activity {
         // Pengganti Wake Lock browser: layar tetap menyala selama aplikasi di depan.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        if (BuildConfig.DEBUG) {
-            WebView.setWebContentsDebuggingEnabled(true);
-        }
+        // Aktifkan inspeksi WebView (APK uji) agar mudah didiagnosis lewat chrome://inspect.
+        WebView.setWebContentsDebuggingEnabled(true);
 
         webView = new WebView(this);
         setContentView(webView);
