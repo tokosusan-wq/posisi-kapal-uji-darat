@@ -49,7 +49,17 @@ function jsonEscape(value) {
 
 export function downloadBlob(filename, content, mime, withBom = false) {
   const prefix = withBom ? '\uFEFF' : '';
-  const blob = new Blob([prefix, content], { type: mime });
+  const text = `${prefix}${content}`;
+  const bridge = typeof window !== 'undefined' ? window.PosisiKapalAndroid : null;
+  if (bridge && typeof bridge.saveTextFile === 'function') {
+    try {
+      bridge.saveTextFile(filename, mime, text);
+      return;
+    } catch (err) {
+      console.warn('Simpan lewat aplikasi Android gagal; memakai unduhan browser.', err);
+    }
+  }
+  const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

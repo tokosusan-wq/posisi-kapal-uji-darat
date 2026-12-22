@@ -231,7 +231,8 @@ export class LegEngine {
         }
       }
     } else {
-      this.progressM = distanceAlong;
+      // Di luar rute: progres ditahan pada posisi terakhir yang valid di rute.
+      // Target tidak dilewati dan pengingat baru ditunda sampai kembali ke rute.
       this.arrivalHits = 0;
     }
 

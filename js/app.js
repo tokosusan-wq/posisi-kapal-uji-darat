@@ -38,6 +38,14 @@ import {
 const $ = (id) => document.getElementById(id);
 const iso = (ms = Date.now()) => new Date(ms).toISOString();
 
+// Aplikasi Android (WebView) memasang jembatan ini untuk menyimpan ekspor ke
+// folder Unduhan dan menahan layar tetap menyala secara native.
+function androidShell() {
+  return typeof window !== 'undefined' && window.PosisiKapalAndroid
+    ? window.PosisiKapalAndroid
+    : null;
+}
+
 function esc(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -229,7 +237,7 @@ function pinIcon(kind, label) {
 }
 
 function targetIcon(label) {
-  const short = String(label || '').replace(/^T/, '');
+  const short = String(label || '').replace(/^T(?=\d)/, '');
   return window.L.divIcon({
     className: 'wp-target-marker',
     html: `<div class="wp-dot">${esc(short)}</div>`,
@@ -792,6 +800,7 @@ function routeForLeg(legNumber) {
 }
 
 function wakeLockNote() {
+  if (androidShell()) return '';
   if (!navigator.wakeLock) {
     return ' Layar otomatis tidak didukung browser ini; atur layar tetap menyala secara manual.';
   }
@@ -1755,6 +1764,11 @@ function bindAudioStateListener() {
 }
 
 async function requestWakeLock() {
+  if (androidShell()) {
+    // Layar ditahan menyala oleh flag native FLAG_KEEP_SCREEN_ON.
+    state.wakeLockStatus = 'aplikasi';
+    return true;
+  }
   if (!navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') {
     state.wakeLockStatus = 'tidak_didukung';
     return false;
@@ -1843,6 +1857,7 @@ function captureEnvironment() {
         : false,
     geolocation: Boolean(navigator.geolocation),
     wakeLock: Boolean(navigator.wakeLock),
+    androidShell: Boolean(androidShell()),
     audioState: state.audio.state,
     reducedMotion:
       typeof window.matchMedia === 'function'

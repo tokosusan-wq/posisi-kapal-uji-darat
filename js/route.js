@@ -148,17 +148,21 @@ export function generateWaypoints(route, intervalMeters, options = {}) {
     distanceM: 0,
     isStart: true,
     isEnd: false,
-    label: 'T1',
+    label: 'Awal',
   });
 
+  // Nomor target dihitung terpisah dari indeks array: titik awal bukan target,
+  // sehingga checkpoint pertama adalah T1 dan endpoint tetap Tujuan.
+  let targetNo = 0;
   for (let d = interval; d < route.totalDistanceM - eps; d += interval) {
     const remainingToEnd = route.totalDistanceM - d;
     if (remainingToEnd < interval * tailGuardFraction) continue;
+    targetNo += 1;
     raw.push({
       distanceM: d,
       isStart: false,
       isEnd: false,
-      label: `T${raw.length + 1}`,
+      label: `T${targetNo}`,
     });
   }
 

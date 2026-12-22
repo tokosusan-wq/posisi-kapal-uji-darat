@@ -1,0 +1,73 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Pasang paket SDK
+        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Salin aset web ke dalam APK
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp index.html android/app/src/main/assets/www/
+          cp -r js css android/app/src/main/assets/www/
+          test -f android/app/src/main/assets/www/js/app.js
+          test -f android/app/src/main/assets/www/css/styles.css
+
+      - name: Siapkan Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK debug
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Siapkan berkas rilis
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk posisi-kapal-uji-darat-tahap1.apk
+          sha256sum posisi-kapal-uji-darat-tahap1.apk | tee apk-sha256.txt
+
+      - name: Terbitkan APK ke GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-tahap1
+          name: Posisi Kapal Uji Darat — APK Tahap 1
+          body: |
+            APK uji darat Tahap 1 untuk Android 8 ke atas.
+
+            Aplikasi memuat aset web dari dalam APK, menahan layar tetap menyala,
+            meminta izin lokasi presisi, dan menyimpan ekspor JSON/CSV/GPX ke
+            folder **Unduhan/PosisiKapal**. Peta Leaflet + OSM tetap memerlukan internet.
+
+            Cara pasang:
+            1. Unduh APK ini di HP Android.
+            2. Buka berkas, izinkan "Instal aplikasi tidak dikenal" bila diminta.
+            3. Setelah terbuka, izinkan lokasi **Saat digunakan** dan aktifkan **Lokasi presisi**.
+            4. Naikkan volume media, matikan mode senyap, lalu jalankan uji.
+
+            APK ini ditandatangani dengan kunci debug, khusus untuk uji darat.
+          files: |
+            posisi-kapal-uji-darat-tahap1.apk
+            apk-sha256.txt
+          fail_on_unmatched_files: true

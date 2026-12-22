@@ -1,0 +1,15 @@
+# Berkas build Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+
+# Hasil unduhan APK untuk uji lokal
+dist/
+*.apk
+
+# Berkas sistem
+.DS_Store
+Thumbs.db
