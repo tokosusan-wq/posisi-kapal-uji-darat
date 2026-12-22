@@ -21,10 +21,21 @@ jobs:
           java-version: '17'
 
       - name: Siapkan Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Pasang paket SDK
-        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          CMDLINE="$(ls -d "$SDK"/cmdline-tools/*/bin 2>/dev/null | head -n 1)"
+          if [ -z "$CMDLINE" ]; then
+            echo "cmdline-tools tidak ditemukan di $SDK" >&2
+            ls -la "$SDK" >&2 || true
+            exit 1
+          fi
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+          export PATH="$CMDLINE:$SDK/platform-tools:$PATH"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          sdkmanager --version
+          yes | sdkmanager --licenses > /dev/null || true
+          yes | sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Salin aset web ke dalam APK
         run: |
