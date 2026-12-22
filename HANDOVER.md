@@ -295,7 +295,15 @@ Catatan keterbatasan pengujian:
 
 ## 7. Deployment HTTPS untuk uji darat di HP
 
-GPS di browser HP hanya aktif pada konteks aman: **HTTPS** atau `localhost`. Pilih salah satu:
+**Status deployment (23 Des 2026): AKTIF via GitHub Pages**
+- URL aplikasi: **https://tokosusan-wq.github.io/posisi-kapal-uji-darat/**
+- Repositori: `https://github.com/tokosusan-wq/posisi-kapal-uji-darat` (branch `main`, Pages dari root)
+- Verifikasi online: HTTP 200, `window.isSecureContext === true`, Leaflet + 15 tile OSM termuat,
+  `navigator.geolocation` tersedia, atribusi OSM tampil, 0 galat konsol; seluruh aset `js/`/`css/`
+  dan dokumen mengembalikan 200.
+
+GPS di browser HP hanya aktif pada konteks aman: **HTTPS** atau `localhost`. Untuk deployment ulang
+atau hosting alternatif, pilih salah satu:
 
 1. **GitHub Pages** — unggah seluruh isi folder `posisi-kapal` ke repositori (tanpa `node_modules`;
    tidak ada dependensi build) lalu aktifkan Pages dari branch utama. Hasil: `https://<user>.github.io/<repo>/`.

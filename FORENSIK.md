@@ -13,6 +13,7 @@ hasil uji darat. Uraian lengkap ada di `HANDOVER.md`.
 | Skema data/ekspor | `posisi-kapal/uji-darat/1` |
 | Status build | Tahap 1 selesai; teruji lokal (unit + browser smoke test) |
 | Uji GPS nyata | **Belum dilakukan** — data uji darat belum ada saat baseline dibuat |
+| URL uji darat (HTTPS) | `https://tokosusan-wq.github.io/posisi-kapal-uji-darat/` (GitHub Pages aktif) |
 | Asal kode | Ditulis bersih untuk proyek ini; tidak ada salinan kode/aset All-In-One OfflineMaps |
 | Referensi eksternal | `C:\Users\useer\Downloads\Y.rte` hanya dibaca sebagai fixture uji unit; tidak disalin |
 | Dependensi runtime | Leaflet 1.9.4 dari `unpkg.com` + tile OpenStreetMap online; Web Audio bawaan browser |
@@ -40,8 +41,8 @@ hash dirinya sendiri. Tambahkan hash baru di log addendum bila berkas diubah set
 | `js/ui-report.js` | 11702 | `6ed395166ecdf8ab80371ece1f76292e2b4c03343086ba30a7b8ba4afeef71d7` |
 | `package.json` | 329 | `26892eb6333a25998b08bfdbf94cd11589f07f71f13e7ec51151d507c4f10404` |
 | `tests/engine.test.mjs` | 7621 | `000e4a66b35fc2e4b072fdd4df101f3d4878d4023cdc1d6913544853b94cfb90` |
-| `README.md` | 4234 | `844ed6ed3c58cfc66643a78800995c15c57cfb64d7c52c17b92546c4c6550abd` |
-| `HANDOVER.md` | 29803 | `125ce4b7cfb2c569b5c4aeabd45f0bc9fe9a1e4de0f72c9a4e928b3d34408012` |
+| `README.md` | 4449 | `4c89da5ea633a9064ad768559a23d410067c4b8d46d397eb2ab4d44471d1a3ef` |
+| `HANDOVER.md` | 30320 | `c687b74b41e0ce5c4f2be56b532ac0fff26927d6df33be162c597158466e5cb5` |
 
 ## 3. Register tahapan build
 
@@ -129,4 +130,5 @@ start otomatis penuh Uji berikutnya, dan simulasi GPS dalam aplikasi tidak diimp
 
 | Tanggal | Sesi/berkas | Perubahan/ temuan | Hash berkas berubah |
 |---|---|---|---|
+| 23 Des 2026 | Deployment Tahap 1 | GitHub Pages aktif di `https://tokosusan-wq.github.io/posisi-kapal-uji-darat/`; verifikasi HTTPS, Leaflet, tile OSM, geolocation API, aset 200, 0 galat konsol. Hanya `README.md` dan `HANDOVER.md` diperbarui; seluruh kode aplikasi & test tidak berubah | `README.md`, `HANDOVER.md` (hash di §2 sudah diperbarui) |
 | — | — | Belum ada uji darat | — |

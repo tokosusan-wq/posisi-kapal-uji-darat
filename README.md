@@ -3,7 +3,13 @@
 Aplikasi web statis untuk uji darat posisi, interval titik, pengingat, dan perekam GPS.
 Antarmuka berbahasa Indonesia, peta penuh Leaflet + OpenStreetMap, tanpa framework build.
 
-## Menjalankan
+## Aplikasi online (HTTPS)
+
+**https://tokosusan-wq.github.io/posisi-kapal-uji-darat/**
+
+Sudah aktif dan dapat dibuka dari HP untuk uji darat. Sumber: `https://github.com/tokosusan-wq/posisi-kapal-uji-darat`.
+
+## Menjalankan lokal
 
 ```powershell
 cd C:\Users\useer\posisi-kapal
