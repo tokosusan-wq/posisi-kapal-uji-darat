@@ -13,13 +13,15 @@ Sudah aktif dan dapat dibuka dari HP untuk uji darat. Sumber: `https://github.co
 
 **Unduh:** https://github.com/tokosusan-wq/posisi-kapal-uji-darat/releases/tag/android-tahap1
 
-- Berkas `posisi-kapal-uji-darat-tahap1.apk` (Android 8+) dan `apk-sha256.txt`.
-  SHA-256: `c6d22d2d39d20d34bd067fa5db4b8b643d9264d39baca5b28e5d909aac82bec3` (77.127 byte).
+- Berkas `posisi-kapal-uji-darat-tahap1.apk` (Android 8+, versi `1.1-tahap1`) dan `apk-sha256.txt`.
+  SHA-256: `7dd7859492b8f08bdc98b928231e066223e1abc1d71ba258528ab311470845d1` (79.079 byte).
 - APK membungkus aplikasi web yang sama; peta Leaflet + OpenStreetMap tetap butuh internet.
 - Layar ditahan menyala, izin lokasi presisi diminta saat dibuka, dan hasil ekspor disimpan di
   `Unduhan/PosisiKapal`.
 - Cara pasang: unduh di HP → buka → izinkan **Instal aplikasi tidak dikenal** → instal → buka →
   izinkan lokasi **Saat digunakan** + **Lokasi presisi**.
+- Saat memperbarui APK uji: build CI memakai kunci debug baru, jadi jika instalasi ditolak karena
+  tanda tangan berbeda, hapus aplikasi lama lebih dulu (data sesi di HP ikut terhapus).
 - APK ditandatangani kunci debug, khusus uji darat. Build ulang lewat GitHub Actions
   (`.github/workflows/android-apk.yml`) atau `android/README.md`.
 
@@ -45,8 +47,13 @@ Status terakhir: **11 lulus, 0 gagal**.
 
 ## Fitur Tahap 1
 
-- Rute lurus dua titik A → B; titik awal dari koordinat manual, tombol **Pakai lokasi GPS** (sekali ambil
-  lalu dikunci), atau pilih di peta. Titik akhir dari koordinat atau ketuk peta (pin dapat digeser).
+- **GPS live sejak fase pengaturan**: `watchPosition` terus aktif, marker kapal + lingkaran akurasi
+  tampil dan bergerak, pil status menunjukkan “GPS live”. Posisi saat pengaturan hanya ditampilkan,
+  tidak dicatat ke sesi.
+- Rute lurus dua titik A → B; titik awal dari koordinat manual, tombol **Pakai lokasi GPS** (mengisi
+  dari posisi terkini lalu mengikuti GPS sampai Uji dimulai), atau pilih di peta. Titik akhir dari
+  koordinat atau ketuk peta (pin dapat digeser). Tidak ada lokasi yang dikunci saat pengaturan;
+  titik awal dan rute dikunci tepat saat Uji dimulai, dan tetap dapat diuji di jalur mana pun.
 - Label titik awal `Awal`, target `T1`, `T2`, … dan titik akhir `Tujuan`; rute balik menghitung ulang.
 - Interval titik aktif dapat diisi dalam meter / km / nmi, dibatasi 200 m–15 km, dengan preset
   200 m, 500 m, 1 km, 2 km. Tampilan jarak memakai km + nmi; kecepatan km/jam + knot.

@@ -2,15 +2,19 @@
 
 - **Tanggal build**: 23 Desember 2026
 - **Lokasi proyek**: `C:\Users\useer\posisi-kapal`
-- **Versi aplikasi**: `1.0.0`
+- **Versi aplikasi**: `1.0.0` (web) · APK `1.1-tahap1`
 - **Skema data**: `posisi-kapal/uji-darat/1`
-- **Status**: Tahap 1 selesai diimplementasikan dan diuji lokal (11 unit test + smoke test browser);
-  APK Android uji darat tersedia. **Belum diuji dengan GPS nyata di HP/perjalanan darat.** Dokumen
-  ini menjadi baseline pembanding hasil uji darat dan tidak boleh diubah retroaktif; tambahkan
-  addendum bila ada perubahan.
+- **Status**: Tahap 1 selesai diimplementasikan dan diuji lokal (11 unit test + smoke test browser +
+  QA GPS live tiruan). APK Android uji darat tersedia. **Belum diuji dengan GPS nyata di
+  HP/perjalanan darat.** Dokumen ini menjadi baseline pembanding hasil uji darat dan tidak boleh
+  diubah retroaktif; tambahkan addendum bila ada perubahan.
 - **APK Android**: `https://github.com/tokosusan-wq/posisi-kapal-uji-darat/releases/tag/android-tahap1`
   (unduh `posisi-kapal-uji-darat-tahap1.apk`; Android 8+; ditandatangani kunci debug untuk uji).
 - **Bahasa UI**: Indonesia. **UTF-8**.
+- **Ringkasan aplikasi**: aplikasi web statis untuk uji darat navigasi dua titik. Pengguna menentukan
+  titik awal dan tujuan (manual, GPS, atau peta), memilih interval target dan peringatan, lalu
+  aplikasi merekam posisi GPS, membunyikan pengingat, dan menyimpan hasil (JSON/CSV/GPX). Peta
+  Leaflet + OpenStreetMap tampil penuh. APK Android membungkus aset web yang sama untuk dipasang di HP.
 
 > Berkas asli di `C:\Users\useer\Downloads` tidak disentuh. Tidak ada kode/aset All-In-One
 > OfflineMaps yang disalin. `C:\Users\useer\Downloads\Y.rte` hanya dibaca sebagai fixture uji unit.
@@ -43,8 +47,9 @@ membungkus aset web yang sama; peta tetap memerlukan internet.
 | Bidang | Aturan | Nilai/implementasi |
 |---|---|---|
 | Rute | Dua titik lurus A ↔ B | Mesin `LegEngine` sudah polyline-capable |
-| Titik awal | Manual / GPS sekali ambil / pilih peta | Tombol **Pakai lokasi GPS** mengambil sekali lalu mengunci; koordinat masih bisa dikoreksi |
+| Titik awal | Manual / GPS live / pilih peta | Tombol **Pakai lokasi GPS** mengisi titik awal dari posisi terkini dan mengikutinya sampai Uji dimulai; koordinat bisa dikoreksi manual/di peta kapan saja sebelum Mulai. Rute dan titik awal dikunci saat Uji dimulai |
 | Titik akhir | Koordinat / ketuk peta | Pin tujuan dapat digeser |
+| Tampilan GPS saat pengaturan | `watchPosition` aktif terus, hanya ditampilkan | Marker kapal + lingkaran akurasi tampil dan bergerak; pil “GPS live”; fix pengaturan tidak dicatat ke sesi. Pencatatan dimulai saat Uji dimulai |
 | Interval aktif | 200 m–15 km | Satuan m / km / nmi; preset 200 m, 500 m, 1 km, 2 km; default 1 km |
 | Tampilan | Jarak km + nmi; kecepatan km/jam + knot | Pembulatan format Indonesia |
 | Aturan ekor | Titik reguler dilewati bila sisa ke tujuan < interval/2 | Tujuan selalu menjadi target terakhir |
@@ -229,6 +234,7 @@ adanya; tidak ada klaim uji jalan nyata.
 | 18 | Dokumentasi & handover | `README.md`, `HANDOVER.md`, `FORENSIK.md` | Baseline forensik untuk dibandingkan dengan hasil uji darat |
 | 19 | QA label target & keluar rute | `js/route.js`, `js/engine.js`, `tests/engine.test.mjs` | Ditemukan label titik awal `T1` membuat target pertama tampil `T2`. Start kini `Awal`, checkpoint `T1…`, endpoint `Tujuan`, `targetNumber` dihitung terpisah. Progres saat keluar rute juga benar-benar ditahan (sebelumnya mengikuti proyeksi). Unit test diperbarui dengan asersi label dan progres tertahan |
 | 20 | APK Android uji darat | `android/`, `.github/workflows/android-apk.yml`, `js/export.js`, `js/app.js` | Pembungkus WebView memuat aset dari dalam APK, meminta izin lokasi presisi, menahan layar dengan `FLAG_KEEP_SCREEN_ON`, dan menyimpan ekspor ke `Unduhan/PosisiKapal` lewat jembatan `saveTextFile`. Build di GitHub Actions dan diterbitkan sebagai rilis `android-tahap1` |
+| 21 | GPS live & titik awal tidak dikunci | `js/app.js`, `index.html` | Fase pengaturan kini memakai `watchPosition` terus-menerus: marker kapal dan lingkaran akurasi tampil serta bergerak, pil menunjukkan “GPS live”. Tombol **Pakai lokasi GPS** mengisi titik awal dan mengikutinya hingga Uji dimulai; input manual/pilih peta mematikan mode ikuti; rute dikunci saat Mulai. Peta tidak lagi memakai koordinat demo Jayapura; tampilan awal Indonesia lalu memusat ke posisi pengguna pada fix pertama |
 
 ### Perubahan/keputusan yang memengaruhi perbandingan hasil
 1. **Kecepatan**: `speedKmh` pada fix = kecepatan navigasi dari median filter, bukan kecepatan mentah
@@ -324,6 +330,25 @@ Catatan: pada ringkasan sintetis, kolom bunyi bisa tampil `0/3 (+3 lewat)` karen
 memakai jam dinding sedangkan fix memakai timestamp sintetis yang bergeser. Pada data GPS nyata
 keduanya memakai waktu perangkat yang sama.
 
+### 6.4 QA GPS live & titik awal tidak terkunci (23 Des 2026)
+
+Halaman QA sementara `qa-live.html` memakai `navigator.geolocation.watchPosition` tiruan agar fix
+bisa dipancarkan manual; halaman ini **tidak** disertakan dalam paket aplikasi.
+
+| Skenario | Hasil |
+|---|---|
+| Sebelum fix | 0 marker; pil “Mencari GPS…” |
+| Fix live pertama | Marker kapal muncul, lingkaran akurasi tampil, pil **“GPS live · ±12 m”** |
+| Tombol lokasi | Peta memusat ke posisi; toast “Lokasi Anda ditampilkan (±12 m). Posisi terus diperbarui.”; marker tetap tampil |
+| Pakai lokasi GPS | Kolom titik awal terisi; hint berubah menjadi “Titik awal mengikuti lokasi GPS Anda secara langsung…”; rute pratinjau terbentuk |
+| Bergerak ~25 m | Titik awal ikut berubah (−4,539346 → −4,539120) dan pratinjau diperbarui |
+| Edit manual | Mode ikuti berhenti; fix berikutnya tidak menimpa nilai manual |
+| Mulai Uji | Rute & titik awal terkunci; pane Uji tampil `Uji 1/4 · A → B`; pil “Mencari GPS…” lalu “GPS aktif · ±6 m”; sesi `aktif`, 1 Uji `berjalan`, target `Awal/Tujuan`, start/end sesuai |
+| Konsol | 0 galat |
+
+Catatan: pada uji sintetis, satu fix pertama bisa ditolak `lompatan` karena timestamp fix tiruan
+sangat rapat; pada GPS nyata jarak/waktu mengikuti perangkat.
+
 ---
 
 ## 7. Deployment HTTPS & APK untuk uji darat di HP
@@ -332,13 +357,19 @@ keduanya memakai waktu perangkat yang sama.
 
 **Rilis APK:** `https://github.com/tokosusan-wq/posisi-kapal-uji-darat/releases/tag/android-tahap1`
 
-- Berkas: `posisi-kapal-uji-darat-tahap1.apk` + `apk-sha256.txt` (Android 8+).
-  SHA-256 APK: `c6d22d2d39d20d34bd067fa5db4b8b643d9264d39baca5b28e5d909aac82bec3` (77.127 byte).
+- Berkas: `posisi-kapal-uji-darat-tahap1.apk` + `apk-sha256.txt` (Android 8+), versi `1.1-tahap1`;
+  APK 79.079 byte. SHA-256 build ini: `7dd7859492b8f08bdc98b928231e066223e1abc1d71ba258528ab311470845d1`
+  (cocok dengan aset `apk-sha256.txt`).
 - APK membungkus aset web yang sama; Leaflet dan tile OSM tetap memerlukan internet.
 - Perbedaan dari browser: layar ditahan menyala secara native, izin lokasi Android diminta saat
   dibuka, ekspor disimpan ke `Unduhan/PosisiKapal`, tautan luar dibuka di browser.
+- GPS live: saat pengaturan, marker kapal + lingkaran akurasi tampil dan bergerak; tombol
+  **Pakai lokasi GPS** mengisi titik awal dan mengikutinya sampai Uji dimulai, lalu rute dikunci.
 - Cara pasang: unduh APK di HP → buka → izinkan **Instal aplikasi tidak dikenal** bila diminta →
   instal → buka → izinkan lokasi **Saat digunakan** dan aktifkan **Lokasi presisi**.
+- **Penting saat memperbarui APK:** build uji ditandatangani kunci debug yang dibuat ulang di setiap
+  build CI. Jika instalasi ditolak karena tanda tangan berbeda, **hapus aplikasi lama lebih dulu**
+  (data sesi di localStorage ikut terhapus), lalu pasang APK baru.
 - APK ditandatangani dengan kunci debug dan hanya untuk uji darat, bukan distribusi produksi.
 - Build ulang: jalankan workflow **Build Android APK** di GitHub Actions (manual), atau ikuti
   `android/README.md` untuk build lokal.

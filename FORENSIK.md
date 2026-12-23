@@ -7,11 +7,11 @@ hasil uji darat. Uraian lengkap ada di `HANDOVER.md`.
 
 | Item | Nilai |
 |---|---|
-| Tanggal baseline | 23 Desember 2026 |
+| Tanggal baseline | 23 Desember 2026 (revisi 24 Desember 2026) |
 | Proyek | `C:\Users\useer\posisi-kapal` |
-| Versi aplikasi | `1.0.0` (web) · `1.0-tahap1` (APK) |
+| Versi aplikasi | `1.0.0` (web) · `1.1-tahap1` (APK) |
 | Skema data/ekspor | `posisi-kapal/uji-darat/1` |
-| Status build | Tahap 1 selesai; teruji lokal (11 unit test + smoke test browser) dan tersedia APK Android |
+| Status build | Tahap 1 selesai; teruji lokal (11 unit test + smoke test browser + QA GPS live tiruan) dan tersedia APK Android |
 | Uji GPS nyata | **Belum dilakukan** — data uji darat belum ada saat baseline dibuat |
 | URL uji darat (HTTPS) | `https://tokosusan-wq.github.io/posisi-kapal-uji-darat/` (GitHub Pages aktif) |
 | APK uji darat | `https://github.com/tokosusan-wq/posisi-kapal-uji-darat/releases/tag/android-tahap1` |
@@ -28,8 +28,8 @@ hash dirinya sendiri. Tambahkan hash baru di log addendum bila berkas diubah set
 | Berkas | Ukuran (byte) | SHA-256 |
 |---|---:|---|
 | `css/styles.css` | 18940 | `509c6cc67fddf76abaec74b3af00034bd78d20faf11a3fa73effead06ee3af10` |
-| `index.html` | 12450 | `8241badf75babae290cc1fd34d91c6a40c1ccea94d786f9967dd69ba2b853e72` |
-| `js/app.js` | 86266 | `fd5939c722fed96c3566928765dc501e7b18bea2ca7fc492b561289d6ebe3717` |
+| `index.html` | 12506 | `18a25834ecdfe4f697298986be72199764cdf2e4e42e7f814a0a9730b92971a0` |
+| `js/app.js` | 93424 | `c662d170b74887620750c8d856308dd4a35003993788fad776a6489660f952b1` |
 | `js/audio.js` | 3036 | `cbc8d52d04123a64d027d02de0cc812c4075a7b4f79850896dfbf05a4acd568b` |
 | `js/engine.js` | 10257 | `880746811923611b8fa216f134b536d495c532906d30163e283dd56dd7ab2e70` |
 | `js/export.js` | 8714 | `38e4ece9053a5994fecda3f894e5921a6a866b41abe22e8f3f33243e2ea81551` |
@@ -42,8 +42,8 @@ hash dirinya sendiri. Tambahkan hash baru di log addendum bila berkas diubah set
 | `js/ui-report.js` | 11702 | `6ed395166ecdf8ab80371ece1f76292e2b4c03343086ba30a7b8ba4afeef71d7` |
 | `package.json` | 329 | `26892eb6333a25998b08bfdbf94cd11589f07f71f13e7ec51151d507c4f10404` |
 | `tests/engine.test.mjs` | 10035 | `558bf3a62d9a64297607f109f59278ad5bba68674751d5f16d53156037bfa8fe` |
-| `README.md` | 5626 | `f5a60072e7bce3a9b8d3b3e5cfa84d336dffcea37b23c0129a0aba1ac2a89e6b` |
-| `HANDOVER.md` | 35737 | `719e3e1b2d255edfdee26e9df4ba0f4afa70876da8b6e371cb1a55e10daa1fe6` |
+| `README.md` | 6245 | `1d33bc3547ac2f7c1401a4bfe95d71d5b0093c1a3164126471970c37d0173f72` |
+| `HANDOVER.md` | 38847 | `add3b04c3cd2555cd3551516ccaf6bd2b6a0086c7b9221cac25d2cce4504d608` |
 
 ### 2b. Sidik jari proyek APK & workflow
 
@@ -54,7 +54,7 @@ Berkas Android tidak disalin ke APK; yang masuk ke APK adalah `index.html`, `css
 | `android/settings.gradle` | 337 | `bddeb2c7b620143dfcf145adce224332009e5b81644060468f8933d3edefaefd` |
 | `android/build.gradle` | 73 | `71b6a9c52dc703c26c4a234ef9e5ac755ebc1eaa408bf9a4a9eb4b5cee9d7455` |
 | `android/gradle.properties` | 109 | `e6b436ff6a08da8b8c05e0e2fc1a7f40f41701bb506cd80fc2ddfd7b6e3b3b2b` |
-| `android/app/build.gradle` | 621 | `14280eaa5b16bf669a8c8c4bb7d71fbb34018bd6103e58c2c37836f109c1fbe0` |
+| `android/app/build.gradle` | 621 | `f83e90f32266d11b4f8fe3e0aceab25b547d6fc403556f35cc02c9d23ebc1554` |
 | `android/app/proguard-rules.pro` | 201 | `d1dee6abd9c15f023a7249ecbb966de0f5c97398926e32a91ece9a808eca7543` |
 | `android/app/src/main/AndroidManifest.xml` | 1388 | `21be0806f09e5bc23fc9e184f4969c8ebcc79d7cc9e5b86234741b978d49f76b` |
 | `android/app/src/main/java/id/posisikapal/ujidarat/MainActivity.java` | 11073 | `b3a4a42336c311371a2a315a5d6ee73d67b609240c795cfeccc2e0898d1774d8` |
@@ -67,7 +67,7 @@ Berkas Android tidak disalin ke APK; yang masuk ke APK adalah `index.html`, `css
 | `android/README.md` | 1532 | `6cafca8c5e6f55aff9c4937bf73c45bad359778592843a4fbd293ee2e0d1fae7` |
 | `.github/workflows/android-apk.yml` | 2974 | `f87fc220291dc060284240f789f96e5ece829c9914a3bac48e0a0c9c9b988b8c` |
 | `.gitignore` | 214 | `1e0fdfac32eba7896496dede4f6394340cf1bd328d5847ced21a41a4cd02c91d` |
-| `posisi-kapal-uji-darat-tahap1.apk` (aset rilis, bukan berkas repo) | 77127 | `c6d22d2d39d20d34bd067fa5db4b8b643d9264d39baca5b28e5d909aac82bec3` |
+| `posisi-kapal-uji-darat-tahap1.apk` (aset rilis, bukan berkas repo) | 79079 | `7dd7859492b8f08bdc98b928231e066223e1abc1d71ba258528ab311470845d1` |
 
 ## 3. Register tahapan build
 
@@ -94,6 +94,7 @@ Berkas Android tidak disalin ke APK; yang masuk ke APK adalah `index.html`, `css
 | 18 | Dokumentasi & baseline forensik | `README.md`, `HANDOVER.md`, `FORENSIK.md` | Dokumen ini |
 | 19 | Perbaikan label target & progres keluar rute | `route.js`, `engine.js`, `tests/engine.test.mjs` | Start `Awal`, checkpoint `T1…`, endpoint `Tujuan`; `targetNumber` terpisah; progres keluar rute benar-benar ditahan; unit test + QA browser ulang |
 | 20 | APK Android uji darat | `android/`, workflow APK, `export.js`, `app.js` | WebView memuat aset dari APK, izin lokasi presisi, layar menyala native, ekspor ke `Unduhan/PosisiKapal`; rilis `android-tahap1` |
+| 21 | GPS live fase pengaturan, titik awal tidak terkunci | `js/app.js`, `index.html` | Satu `watchPosition` dipakai untuk tampilan live dan sesi; marker kapal + lingkaran akurasi tampil/bergerak, pil “GPS live”; **Pakai lokasi GPS** mengikuti fix sampai Uji dimulai; input manual/pilih peta mematikan mode ikuti; rute & titik awal dikunci saat Mulai; peta awal Indonesia (±2,5 LS, 118 BT, zoom 5) lalu memusat ke fix pertama |
 
 ## 4. Register temuan & perbaikan
 
@@ -109,6 +110,7 @@ Berkas Android tidak disalin ke APK; yang masuk ke APK adalah `index.html`, `css
 | F-08 | Hapus sesi dari ringkasan tidak menampilkan toast penghapusan | Umpan balik membingungkan | Toast ditampilkan setelah reset ke setup | Smoke hapus sesi |
 | F-09 | Titik awal diberi label `T1`, sehingga target pertama tampil `T2` | Pengguna melihat penomoran target tidak sesuai (mulai dari T2) | Start `Awal`; counter target terpisah agar checkpoint pertama `T1`; endpoint `Tujuan`; test label diperbarui | QA 500 m: HUD & peringatan `T1`; peta `Awal/1–7/Tujuan` |
 | F-10 | Progres saat keluar rute masih mengikuti proyeksi, padahal banner menyatakan ditahan | Progres bisa maju/mundur saat menyimpang dan tersimpan salah bila sesi diakhiri | `engine.js` tidak memperbarui `progressM` saat di luar rute; hanya `lastProgressM` untuk gerbang gerak | QA menyimpang 210 m: progres tetap 0,70 km; test engine diperluas |
+| F-11 | Tekan tombol lokasi tidak menampilkan marker posisi; titik awal terlanjur dikunci dan peta memakai koordinat demo Jayapura | Pengguna tidak melihat posisi sendiri dan tidak bisa menguji di jalur lain | `watchPosition` aktif sejak fase pengaturan (`applyLiveSetupFix`): marker kapal + lingkaran akurasi + pil “GPS live”. **Pakai lokasi GPS** mengikuti fix (`followStartGps`) sampai Uji dimulai; input manual/pilih peta mematikan ikuti; penguncian terjadi di `onStartClick`; peta awal Indonesia lalu memusat ke fix pertama | QA GPS live tiruan §6.4: marker/lingkaran/pil muncul, start mengikuti fix, edit manual menghentikan ikuti, sesi mulai `aktif` |
 
 ## 5. Invarian yang harus tetap benar pada data uji darat
 
@@ -133,13 +135,17 @@ Berkas Android tidak disalin ke APK; yang masuk ke APK adalah `index.html`, `css
     `terputus`.
 11. `pk_uji_darat_v1_active` kosong setelah sesi selesai/dihentikan/terputus.
 12. Ekspor JSON memuat `schema`, `session`, seluruh `fixes`, seluruh `events`, dan `report`.
+13. Fix yang masuk saat fase pengaturan hanya memperbarui tampilan (marker, lingkaran akurasi, pil
+    status, pratinjau); fix tersebut tidak ditulis ke `fixes` sesi. Pencatatan fix dimulai saat sesi
+    `aktif` dan Uji pertama dimulai.
+14. Titik awal hanya berubah otomatis selama `followStartGps` aktif; input manual, pilih peta, geser
+    pin, atau Mulai Uji menghentikannya, dan nilai terakhir dikunci pada saat Mulai.
 
 ## 6. Bukti verifikasi saat baseline
 
 - `node --test tests\engine.test.mjs`: **11 lulus, 0 gagal** (termasuk label `Awal/T1/Tujuan`
   dan progres tertahan saat keluar rute).
 - `node --check js\app.js`: sintaks valid.
-
 ### 6.1 QA ulang label & keluar rute (23 Des 2026)
 
 Rute sintetis 4083,083346 m; interval 500 m; peringatan 50% (250 m); jeda 1000 ms; maks. 3 Uji;
@@ -179,15 +185,35 @@ Campuran; analisis log 1 km; server uji tanpa cache.
 
 ### 6.3 Status APK
 
-- APK dibangun otomatis oleh workflow `Build Android APK` (run `51284073561`, sukses) dan diterbitkan
-  di rilis `android-tahap1`.
-- Berkas rilis: `posisi-kapal-uji-darat-tahap1.apk` (77.127 byte) dan `apk-sha256.txt`.
-- SHA-256 APK: `c6d22d2d39d20d34bd067fa5db4b8b643d9264d39baca5b28e5d909aac82bec3` (cocok dengan
+- APK dibangun otomatis oleh workflow `Build Android APK`: build pertama run `51284073561` (versi
+  `1.0-tahap1`, APK 77.127 byte) dan build GPS live run `51317329603` (versi `1.1-tahap1`, APK
+  79.079 byte), keduanya sukses dan diterbitkan di rilis `android-tahap1` (aset ditimpa tiap build).
+- Berkas rilis saat ini: `posisi-kapal-uji-darat-tahap1.apk` (79.079 byte) dan `apk-sha256.txt`.
+- SHA-256 APK: `7dd7859492b8f08bdc98b928231e066223e1abc1d71ba258528ab311470845d1` (cocok dengan
   checksum rilis).
 - Isi APK diverifikasi memuat `assets/www/index.html`, `assets/www/css/styles.css`, dan seluruh
   modul `assets/www/js/*.js` yang sama dengan berkas web di §2.
+- Build CI menandatangani dengan kunci debug yang dibuat ulang tiap build; memperbarui APK di HP
+  umumnya perlu menghapus aplikasi lama lebih dulu (data localStorage ikut terhapus).
 - **Belum dipasang/diuji di HP fisik** saat dokumen ini diperbarui; verifikasi APK (izin lokasi,
   layar menyala, penyimpanan ekspor) menjadi bagian dari uji darat pengguna.
+
+### 6.4 QA GPS live & titik awal tidak terkunci (23–24 Des 2026)
+
+Halaman QA sementara `qa-live.html` (tidak disertakan dalam paket) memakai `watchPosition` tiruan
+agar fix dapat dipancarkan manual pada browser uji tanpa GPS.
+
+- Sebelum fix: 0 marker; pil “Mencari GPS…”.
+- Fix live pertama: marker kapal muncul, lingkaran akurasi tampil, pil **“GPS live · ±12 m”**.
+- Tombol lokasi: peta memusat; toast “Lokasi Anda ditampilkan (±12 m). Posisi terus diperbarui.”;
+  marker tetap tampil.
+- **Pakai lokasi GPS**: kolom titik awal terisi, hint berubah menjadi teks mode ikuti, pratinjau rute
+  terbentuk; fix berikutnya (~25 m) menggeser titik awal.
+- Edit manual: mode ikuti berhenti; fix berikutnya tidak menimpa nilai manual.
+- Mulai Uji: titik awal/rute terkunci; pane `Uji 1/4 · A → B`; pil “Mencari GPS…” lalu
+  “GPS aktif · ±6 m”; sesi `aktif`, 1 Uji `berjalan`; setelah fix berikutnya `acceptedFixes:1`.
+- 0 galat konsol. Catatan: satu fix sintetis awal dapat ditolak `lompatan` karena timestamp tiruan
+  sangat rapat; pada GPS nyata jarak/waktu mengikuti perangkat.
 
 ## 7. Batas ruang lingkup Tahap 1 (bukan cacat)
 
@@ -202,4 +228,5 @@ bukan aplikasi peta offline dan bukan paket produksi.
 |---|---|---|---|
 | 23 Des 2026 | Deployment Tahap 1 | GitHub Pages aktif di `https://tokosusan-wq.github.io/posisi-kapal-uji-darat/`; verifikasi HTTPS, Leaflet, tile OSM, geolocation API, aset 200, 0 galat konsol. Hanya `README.md` dan `HANDOVER.md` diperbarui; seluruh kode aplikasi & test tidak berubah | `README.md`, `HANDOVER.md` (hash di §2 sudah diperbarui) |
 | 23 Des 2026 | Perbaikan F-09/F-10 + APK Tahap 1 | Label target `Awal/T1…/Tujuan`; progres keluar rute ditahan; APK WebView + rilis `android-tahap1` (APK 77.127 byte, SHA-256 `c6d22d2d39d20d34bd067fa5db4b8b643d9264d39baca5b28e5d909aac82bec3`); QA browser ulang lulus | `js/route.js`, `js/engine.js`, `js/app.js`, `js/export.js`, `tests/engine.test.mjs`, `README.md`, `HANDOVER.md`, berkas `android/` dan workflow (hash di §2/§2b) |
+| 24 Des 2026 | Perbaikan F-11 + APK `1.1-tahap1` | GPS live fase pengaturan (marker + lingkaran akurasi + pil “GPS live”), titik awal mengikuti GPS sampai Uji dimulai, peta awal Indonesia; APK baru 79.079 byte, SHA-256 `7dd7859492b8f08bdc98b928231e066223e1abc1d71ba258528ab311470845d1`; QA GPS live tiruan lulus | `js/app.js`, `index.html`, `android/app/build.gradle`, `README.md`, `HANDOVER.md` (hash di §2/§2b) |
 | — | — | Belum ada uji darat | — |
