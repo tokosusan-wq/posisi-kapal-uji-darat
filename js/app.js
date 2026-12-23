@@ -98,7 +98,12 @@ const state = {
   legStartMarker: null,
   legEndMarker: null,
   shipMarker: null,
+  accuracyCircle: null,
   lastHeading: null,
+  lastLiveFix: null,
+  followStartGps: false,
+  didCenterOnLive: false,
+  mapTouched: false,
 
   watchId: null,
   watchStarting: false,
@@ -211,7 +216,7 @@ function initMap() {
     attributionControl: false,
     minZoom: 7,
     maxZoom: 19,
-  }).setView([-4.539346, 136.870504], 13);
+  }).setView([-2.5, 118], 5);
 
   const tiles = window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
@@ -320,8 +325,15 @@ function addEndpointPin(which, point, label, draggable) {
     marker.on('dragend', () => {
       const ll = marker.getLatLng();
       setCoordFields(which, { lat: ll.lat, lon: ll.lng });
-      if (which === 'start') state.startMeta = { source: 'peta' };
-      else state.endMeta = { source: 'peta' };
+      if (which === 'start') {
+        state.startMeta = { source: 'peta' };
+        if (state.followStartGps) {
+          state.followStartGps = false;
+          updateStartFollowHint();
+        }
+      } else {
+        state.endMeta = { source: 'peta' };
+      }
       updateSetupPreview({ fit: false });
     });
   }
@@ -392,8 +404,15 @@ function onMapClick(e) {
   const kind = state.pickMode;
   const point = { lat: e.latlng.lat, lon: e.latlng.lng };
   setCoordFields(kind, point);
-  if (kind === 'start') state.startMeta = { source: 'peta' };
-  else state.endMeta = { source: 'peta' };
+  if (kind === 'start') {
+    state.startMeta = { source: 'peta' };
+    if (state.followStartGps) {
+      state.followStartGps = false;
+      updateStartFollowHint();
+    }
+  } else {
+    state.endMeta = { source: 'peta' };
+  }
   endPickMode();
   setSetupError('');
   updateSetupPreview({ fit: true });
@@ -647,11 +666,26 @@ function updateSetupPreview({ fit = false } = {}) {
 }
 
 function onCoordsInput(prefix) {
-  if (prefix === 'start') state.startMeta = { source: 'manual' };
-  else state.endMeta = { source: 'manual' };
+  if (prefix === 'start') {
+    state.startMeta = { source: 'manual' };
+    if (state.followStartGps) {
+      state.followStartGps = false;
+      updateStartFollowHint();
+    }
+  } else {
+    state.endMeta = { source: 'manual' };
+  }
   setSetupError('');
   if (state.previewDebounce) clearTimeout(state.previewDebounce);
   state.previewDebounce = setTimeout(() => updateSetupPreview({ fit: false }), 260);
+}
+
+function updateStartFollowHint() {
+  const el = $('startHint');
+  if (!el) return;
+  el.textContent = state.followStartGps
+    ? 'Titik awal mengikuti lokasi GPS Anda secara langsung. Ketik koordinat atau pilih titik di peta untuk mengunci manual; rute otomatis terkunci saat Uji dimulai.'
+    : '“Pakai lokasi GPS” mengisi titik awal dari posisi terkini lalu mengikuti lokasi Anda sampai Uji dimulai. Anda juga bisa mengetik koordinat atau memilih titik di peta.';
 }
 
 function onCoordsCommit() {
@@ -1440,11 +1474,15 @@ function stopWatch() {
 }
 
 function onWatchPosition(position) {
-  if (!state.session || state.session.status !== 'aktif') return;
-  if (!['running', 'armed'].includes(state.phase)) return;
-  state.lastGeoError = null;
   const raw = rawFixFromPosition(position);
+  if (!Number.isFinite(raw.lat) || !Number.isFinite(raw.lon)) return;
   state.lastGeo = raw;
+  state.lastGeoError = null;
+  if (!state.session || state.session.status !== 'aktif') {
+    if (state.phase === 'setup') applyLiveSetupFix(raw);
+    return;
+  }
+  if (!['running', 'armed'].includes(state.phase)) return;
   try {
     handleIncomingFix(raw);
   } catch (err) {
@@ -1462,12 +1500,96 @@ function onWatchPosition(position) {
   }
 }
 
+function updateAccuracyCircle(point, accuracyM) {
+  if (!state.map || !point) return;
+  const acc = Number(accuracyM);
+  const usable = Number.isFinite(acc) && acc > 0 && acc <= 500;
+  if (!usable) {
+    if (state.accuracyCircle) {
+      state.map.removeLayer(state.accuracyCircle);
+      state.accuracyCircle = null;
+    }
+    return;
+  }
+  if (!state.accuracyCircle) {
+    state.accuracyCircle = window.L.circle([point.lat, point.lon], {
+      radius: acc,
+      color: '#0f766e',
+      weight: 1,
+      opacity: 0.6,
+      fillColor: '#0f766e',
+      fillOpacity: 0.12,
+      interactive: false,
+    }).addTo(state.map);
+  } else {
+    state.accuracyCircle.setLatLng([point.lat, point.lon]);
+    state.accuracyCircle.setRadius(acc);
+  }
+}
+
+function liveHeading(raw) {
+  if (Number.isFinite(raw.heading)) return raw.heading;
+  const prev = state.lastLiveFix;
+  if (prev && Number.isFinite(prev.lat) && Number.isFinite(prev.lon)) {
+    const next = { lat: raw.lat, lon: raw.lon };
+    if (distanceMeters(prev, next) >= 3) return initialBearingDeg(prev, next);
+  }
+  return null;
+}
+
+function scheduleSetupPreview(delay = 350) {
+  if (state.previewDebounce) clearTimeout(state.previewDebounce);
+  state.previewDebounce = setTimeout(() => updateSetupPreview({ fit: false }), delay);
+}
+
+function applyLiveSetupFix(raw) {
+  const now = Date.now();
+  const point = { lat: raw.lat, lon: raw.lon };
+  const heading = liveHeading(raw);
+  state.lastLiveFix = point;
+  state.previewGps = {
+    lat: raw.lat,
+    lon: raw.lon,
+    accuracy: raw.accuracy,
+    at: now,
+  };
+  updateShipMarker(point, heading);
+  updateAccuracyCircle(point, raw.accuracy);
+  if (!state.didCenterOnLive && !state.mapTouched) {
+    state.didCenterOnLive = true;
+    if (state.map) state.map.setView([point.lat, point.lon], 16);
+  }
+  if (state.followStartGps) {
+    setCoordFields('start', point);
+    state.startMeta = {
+      source: 'gps-live',
+      accuracy: finiteOrNull(raw.accuracy),
+      capturedAtMs: now,
+      capturedAtIso: iso(now),
+    };
+    scheduleSetupPreview();
+  }
+  updateStatusUi();
+}
+
 function onWatchError(err) {
-  if (!state.session || state.session.status !== 'aktif') return;
   const code = Number(err?.code) || 0;
   const message = err?.message || geoErrorMessage({ code });
   const now = Date.now();
   state.lastGeoError = { code, message, at: now };
+  const inSession = Boolean(state.session && state.session.status === 'aktif');
+  if (!inSession) {
+    if (state.phase === 'setup') {
+      if (code === 1) {
+        if (!state.lastPermissionToastAt || now - state.lastPermissionToastAt > 12000) {
+          state.lastPermissionToastAt = now;
+          showToast(geoErrorMessage({ code: 1 }), 5200);
+        }
+      }
+      updateStatusUi();
+    }
+    return;
+  }
   safeAppendEvent('gps_error', state.leg?.index ?? null, {
     timestampMs: now,
     code,
@@ -1658,9 +1780,10 @@ function geoErrorMessage(err) {
 
 function updateStatusUi() {
   const now = Date.now();
+  const inSession = Boolean(state.session && state.session.status === 'aktif');
   if (state.storageBlocked) {
     setGpsPill('bad', 'Penyimpanan penuh');
-  } else if (state.watchId != null) {
+  } else if (state.watchId != null && inSession) {
     if (state.lastAcceptedAt) {
       const ageS = (now - state.lastAcceptedAt) / 1000;
       const acc = state.lastAcceptedFix?.accuracy;
@@ -1674,6 +1797,25 @@ function updateStatusUi() {
       } else {
         setGpsPill('bad', `GPS hilang ${Math.floor(ageS)} dtk`);
       }
+    } else {
+      const waitS = (now - (state.watchStartedAt || now)) / 1000;
+      if (waitS > 12) setGpsPill('bad', 'GPS belum dapat posisi');
+      else setGpsPill('warn', 'Mencari GPS…');
+    }
+  } else if (state.watchId != null) {
+    // Fase pengaturan: posisi live hanya ditampilkan, tidak dicatat ke sesi.
+    if (state.previewGps) {
+      const ageS = (now - state.previewGps.at) / 1000;
+      const acc = state.previewGps.accuracy;
+      if (ageS <= 8) {
+        setGpsPill('ok', `GPS live${Number.isFinite(acc) ? ` · ±${fmtId(acc, 0)} m` : ''}`);
+      } else if (ageS <= 20) {
+        setGpsPill('warn', `GPS tertunda ${Math.floor(ageS)} dtk`);
+      } else {
+        setGpsPill('bad', `GPS hilang ${Math.floor(ageS)} dtk`);
+      }
+    } else if (state.lastGeoError?.code === 1) {
+      setGpsPill('bad', 'Izin lokasi ditolak');
     } else {
       const waitS = (now - (state.watchStartedAt || now)) / 1000;
       if (waitS > 12) setGpsPill('bad', 'GPS belum dapat posisi');
@@ -1916,6 +2058,10 @@ function onVisibilityChange() {
     requestWakeLock();
     updateStatusUi();
   }
+  if (!hidden && state.phase === 'setup' && state.watchId == null) {
+    if (window.isSecureContext && navigator.geolocation) startWatch();
+    updateStatusUi();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1994,6 +2140,7 @@ function startSessionFromModel(model, audioResult) {
     waypointCount: model.waypoints.length,
   });
 
+  state.watchStartedAt = Date.now();
   startWatch();
   requestWakeLock();
   if (settings.mode === 'campuran') {
@@ -2008,6 +2155,19 @@ function startSessionFromModel(model, audioResult) {
 async function onStartClick() {
   if (state.phase !== 'setup') return;
   setSetupError('');
+  // Kunci titik awal pada posisi terakhir tepat sebelum Uji dimulai.
+  if (state.followStartGps && state.previewGps) {
+    setCoordFields('start', {
+      lat: state.previewGps.lat,
+      lon: state.previewGps.lon,
+    });
+    state.startMeta = {
+      source: 'gps-live',
+      accuracy: state.previewGps.accuracy,
+      capturedAtMs: Date.now(),
+      capturedAtIso: iso(),
+    };
+  }
   const model = getSetupModel();
   if (model.errors.length) {
     setSetupError(model.errors.join(' '));
@@ -2050,6 +2210,10 @@ async function onStartClick() {
       return;
     }
     const ok = startSessionFromModel(model, audioResult);
+    if (ok) {
+      state.followStartGps = false;
+      updateStartFollowHint();
+    }
     if (ok && audioResult && !audioResult.ok) {
       showToast(
         `Sesi dimulai, tetapi audio belum dapat diaktifkan (${audioResult.state}). Naikkan volume media lalu uji bunyi.`,
@@ -2153,37 +2317,55 @@ async function captureGpsForStart() {
   btn.textContent = 'Mengambil lokasi…';
   setSetupError('');
   try {
-    const position = await new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 0,
-      });
-    });
-    const c = position.coords || {};
-    const lat = Number(c.latitude);
-    const lon = Number(c.longitude);
-    if (!isValidLatLon(lat, lon)) {
-      setSetupError('GPS mengembalikan koordinat yang tidak valid. Coba lagi.');
-      return;
+    let fix = null;
+    if (state.previewGps && Date.now() - state.previewGps.at <= 10000) {
+      fix = {
+        lat: state.previewGps.lat,
+        lon: state.previewGps.lon,
+        accuracy: state.previewGps.accuracy,
+      };
     }
-    const accuracy = finiteOrNull(c.accuracy);
-    setCoordFields('start', { lat, lon });
+    if (!fix) {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 0,
+        });
+      });
+      const c = position.coords || {};
+      const lat = Number(c.latitude);
+      const lon = Number(c.longitude);
+      if (!isValidLatLon(lat, lon)) {
+        setSetupError('GPS mengembalikan koordinat yang tidak valid. Coba lagi.');
+        return;
+      }
+      fix = { lat, lon, accuracy: finiteOrNull(c.accuracy) };
+      state.previewGps = { ...fix, at: Date.now() };
+    }
+
+    setCoordFields('start', fix);
+    state.followStartGps = true;
     state.startMeta = {
-      source: 'gps',
-      accuracy,
+      source: 'gps-live',
+      accuracy: fix.accuracy,
       capturedAtMs: Date.now(),
       capturedAtIso: iso(),
     };
-    state.previewGps = { lat, lon, accuracy, at: Date.now() };
+    state.lastLiveFix = { lat: fix.lat, lon: fix.lon };
+    state.didCenterOnLive = true;
+    updateShipMarker(fix);
+    updateAccuracyCircle(fix, fix.accuracy);
+    updateStartFollowHint();
     updateSetupPreview({ fit: false });
     updateStatusUi();
     if (state.map) {
-      state.map.setView([lat, lon], Math.max(state.map.getZoom(), 16));
+      state.map.setView([fix.lat, fix.lon], Math.max(state.map.getZoom(), 16));
     }
+    if (state.watchId == null) startWatch();
     showToast(
-      `Titik awal diambil dari GPS${Number.isFinite(accuracy) ? ` (±${fmtId(accuracy, 0)} m)` : ''} dan dikunci. Koordinat masih dapat dikoreksi manual/di peta.`,
-      4200,
+      `Titik awal mengikuti lokasi Anda${Number.isFinite(fix.accuracy) ? ` (±${fmtId(fix.accuracy, 0)} m)` : ''}. Rute dikunci saat Uji dimulai.`,
+      4600,
     );
   } catch (err) {
     setSetupError(geoErrorMessage(err));
@@ -2196,6 +2378,8 @@ async function captureGpsForStart() {
 async function onLocateClick() {
   if (state.phase !== 'setup' && state.lastAcceptedFix && state.map) {
     state.followMap = true;
+    updateShipMarker(state.lastAcceptedFix);
+    updateAccuracyCircle(state.lastAcceptedFix, state.lastAcceptedFix.accuracy);
     state.map.setView(
       [state.lastAcceptedFix.lat, state.lastAcceptedFix.lon],
       Math.max(state.map.getZoom(), 15),
@@ -2212,28 +2396,48 @@ async function onLocateClick() {
     return;
   }
   try {
-    const position = await new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0,
+    let point = null;
+    if (state.previewGps && Date.now() - state.previewGps.at <= 8000) {
+      point = {
+        lat: state.previewGps.lat,
+        lon: state.previewGps.lon,
+        accuracy: state.previewGps.accuracy,
+      };
+    }
+    if (!point) {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0,
+        });
       });
-    });
-    const lat = Number(position.coords?.latitude);
-    const lon = Number(position.coords?.longitude);
-    const accuracy = finiteOrNull(position.coords?.accuracy);
-    if (!isValidLatLon(lat, lon)) {
-      showToast('Lokasi GPS tidak valid.', 2800);
-      return;
+      const lat = Number(position.coords?.latitude);
+      const lon = Number(position.coords?.longitude);
+      const accuracy = finiteOrNull(position.coords?.accuracy);
+      if (!isValidLatLon(lat, lon)) {
+        showToast('Lokasi GPS tidak valid.', 2800);
+        return;
+      }
+      point = { lat, lon, accuracy };
     }
     if (state.phase === 'setup') {
-      state.previewGps = { lat, lon, accuracy, at: Date.now() };
-      updateStatusUi();
+      state.previewGps = { ...point, at: Date.now() };
+      state.lastLiveFix = { lat: point.lat, lon: point.lon };
+      state.didCenterOnLive = true;
     }
-    if (state.map) state.map.setView([lat, lon], Math.max(state.map.getZoom(), 16));
+    updateShipMarker(point);
+    updateAccuracyCircle(point, point.accuracy);
+    if (state.map) {
+      state.map.setView([point.lat, point.lon], Math.max(state.map.getZoom(), 16), {
+        animate: true,
+      });
+    }
+    if (state.watchId == null) startWatch();
+    updateStatusUi();
     showToast(
-      `Lokasi saat ini${Number.isFinite(accuracy) ? ` (±${fmtId(accuracy, 0)} m)` : ''}.`,
-      2600,
+      `Lokasi Anda ditampilkan${Number.isFinite(point.accuracy) ? ` (±${fmtId(point.accuracy, 0)} m)` : ''}. Posisi terus diperbarui.`,
+      3200,
     );
   } catch (err) {
     showToast(geoErrorMessage(err), 4200);
@@ -2370,7 +2574,15 @@ function resetToSetup() {
   state.lastGeoError = null;
   state.lastGeo = null;
   state.lastPermissionToastAt = 0;
+  state.lastLiveFix = null;
+  state.followStartGps = false;
+  state.didCenterOnLive = false;
+  state.mapTouched = false;
 
+  if (state.accuracyCircle && state.map) {
+    state.map.removeLayer(state.accuracyCircle);
+  }
+  state.accuracyCircle = null;
   if (state.shipMarker && state.map) {
     state.map.removeLayer(state.shipMarker);
   }
@@ -2390,8 +2602,10 @@ function resetToSetup() {
   state.phase = 'setup';
   endPickMode();
   showPane('setup');
+  updateStartFollowHint();
   updateSetupPreview({ fit: true });
   refreshHistory();
+  if (window.isSecureContext && navigator.geolocation) startWatch();
   updateStatusUi();
 }
 
@@ -2701,14 +2915,21 @@ function init() {
   state.previewGps = null;
   state.previewSettings = null;
   state.nextLegPreview = null;
+  state.lastLiveFix = null;
+  state.followStartGps = false;
+  state.didCenterOnLive = false;
+  state.mapTouched = false;
+  state.accuracyCircle = null;
 
   initMap();
   if (state.map) {
     state.map.on('dragstart', () => {
       state.followMap = false;
+      state.mapTouched = true;
     });
   }
   bindUi();
+  updateStartFollowHint();
 
   const insecure = !window.isSecureContext || !navigator.geolocation;
   const notice = $('insecureNotice');
@@ -2738,6 +2959,10 @@ function init() {
 
   const recovered = recoverInterruptedSession();
   if (!recovered) showPane('setup');
+  if (!recovered && window.isSecureContext && navigator.geolocation) {
+    startWatch();
+    updateStatusUi();
+  }
 }
 
 init();
